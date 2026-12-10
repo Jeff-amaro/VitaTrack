@@ -28,6 +28,7 @@ import com.amaro.vitatrack.data.repository.RoutineRepositoryImpl
 import com.amaro.vitatrack.feature.library.ExerciseDetailScreen
 import com.amaro.vitatrack.feature.library.LibraryScreen
 import com.amaro.vitatrack.feature.library.LibraryViewModel
+import com.amaro.vitatrack.feature.routines.RoutineFormScreen
 import com.amaro.vitatrack.feature.routines.RoutineScreen
 import com.amaro.vitatrack.feature.routines.RoutineViewModel
 
@@ -113,16 +114,18 @@ fun TrainingScreen(
     }
 
     val selectedExercise =
-        libraryState.exercises
-            .firstOrNull { exercise ->
+        libraryState.exercises.firstOrNull {
 
-                exercise.id == selectedExerciseId
-            }
+            it.id == selectedExerciseId
+        }
 
     BackHandler(
         enabled =
-            selectedExercise != null ||
-                    showRoutines
+            !routineState.isFormOpen &&
+                    (
+                            selectedExercise != null ||
+                                    showRoutines
+                            )
     ) {
 
         if (selectedExercise != null) {
@@ -135,147 +138,190 @@ fun TrainingScreen(
         }
     }
 
-    if (selectedExercise != null) {
+    when {
 
-        ExerciseDetailScreen(
+        routineState.isFormOpen -> {
 
-            exercise = selectedExercise,
+            RoutineFormScreen(
 
-            uiState = libraryState,
+                uiState = routineState,
 
-            onFavoriteClick = {
+                onNameChange =
+                    routineViewModel::onNameChange,
 
-                libraryViewModel.toggleFavorite(
-                    selectedExercise.id
-                )
-            },
+                onDescriptionChange =
+                    routineViewModel::onDescriptionChange,
 
-            onRetryFavorites =
-                libraryViewModel::retryFavorites,
+                onExerciseToggle =
+                    routineViewModel::toggleExercise,
 
-            onBack = {
+                onClearExercises =
+                    routineViewModel::clearSelectedExercises,
 
-                selectedExerciseId = null
-            },
+                onRetryCatalog =
+                    routineViewModel::retryCatalog,
 
-            modifier = modifier
-        )
+                onRetryLoading =
+                    routineViewModel::retryLoading,
 
-    } else {
+                onSave =
+                    routineViewModel::saveRoutine,
 
-        Column(
-            modifier = modifier.fillMaxSize()
-        ) {
+                onCancel =
+                    routineViewModel::cancelForm,
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal =
-                            VitaDimensions.screenPadding,
+                modifier = modifier
+            )
+        }
 
-                        vertical =
-                            VitaDimensions.spaceSmall
-                    ),
-                horizontalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceMedium
+        selectedExercise != null -> {
+
+            ExerciseDetailScreen(
+
+                exercise = selectedExercise,
+
+                uiState = libraryState,
+
+                onFavoriteClick = {
+
+                    libraryViewModel.toggleFavorite(
+                        selectedExercise.id
                     )
+                },
+
+                onRetryFavorites =
+                    libraryViewModel::retryFavorites,
+
+                onBack = {
+
+                    selectedExerciseId = null
+                },
+
+                modifier = modifier
+            )
+        }
+
+        else -> {
+
+            Column(
+                modifier = modifier.fillMaxSize()
             ) {
 
-                FilterChip(
-                    selected = !showRoutines,
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal =
+                                VitaDimensions.screenPadding,
+                            vertical =
+                                VitaDimensions.spaceSmall
+                        ),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(
+                            VitaDimensions.spaceMedium
+                        )
+                ) {
 
-                    onClick = {
+                    FilterChip(
+                        selected = !showRoutines,
 
-                        showRoutines = false
-                    },
+                        onClick = {
 
-                    label = {
+                            showRoutines = false
+                        },
 
-                        Text("Biblioteca")
-                    }
-                )
+                        label = {
 
-                FilterChip(
-                    selected = showRoutines,
+                            Text("Biblioteca")
+                        }
+                    )
 
-                    onClick = {
+                    FilterChip(
+                        selected = showRoutines,
 
-                        showRoutines = true
-                    },
+                        onClick = {
 
-                    label = {
+                            showRoutines = true
+                        },
 
-                        Text("Mis rutinas")
-                    }
-                )
-            }
+                        label = {
 
-            if (showRoutines) {
+                            Text("Mis rutinas")
+                        }
+                    )
+                }
 
-                RoutineScreen(
+                if (showRoutines) {
 
-                    uiState = routineState,
+                    RoutineScreen(
 
-                    onRetry =
-                        routineViewModel::retryLoading,
+                        uiState = routineState,
 
-                    onRetryCatalog =
-                        routineViewModel::retryCatalog,
+                        onRetry =
+                            routineViewModel::retryLoading,
 
-                    onClearSuccessMessage =
-                        routineViewModel::clearSuccessMessage,
+                        onRetryCatalog =
+                            routineViewModel::retryCatalog,
 
-                    listState =
-                        routineListState,
+                        onClearSuccessMessage =
+                            routineViewModel::clearSuccessMessage,
 
-                    modifier =
-                        Modifier.weight(1f)
-                )
+                        onCreate =
+                            routineViewModel::startCreating,
 
-            } else {
+                        onEdit =
+                            routineViewModel::startEditing,
 
-                LibraryScreen(
+                        listState =
+                            routineListState,
 
-                    uiState = libraryState,
+                        modifier =
+                            Modifier.weight(1f)
+                    )
 
-                    onRetry =
-                        libraryViewModel::retryLoading,
+                } else {
 
-                    onSearchChange =
-                        libraryViewModel::onSearchChange,
+                    LibraryScreen(
 
-                    onCategoryChange =
-                        libraryViewModel::onCategoryChange,
+                        uiState = libraryState,
 
-                    onEquipmentChange =
-                        libraryViewModel::onEquipmentChange,
+                        onRetry =
+                            libraryViewModel::retryLoading,
 
-                    onClearFilters =
-                        libraryViewModel::clearFilters,
+                        onSearchChange =
+                            libraryViewModel::onSearchChange,
 
-                    onFavoriteClick =
-                        libraryViewModel::toggleFavorite,
+                        onCategoryChange =
+                            libraryViewModel::onCategoryChange,
 
-                    onFavoritesFilterChange =
-                        libraryViewModel::onFavoritesFilterChange,
+                        onEquipmentChange =
+                            libraryViewModel::onEquipmentChange,
 
-                    onRetryFavorites =
-                        libraryViewModel::retryFavorites,
+                        onClearFilters =
+                            libraryViewModel::clearFilters,
 
-                    onExerciseClick = { exercise ->
+                        onFavoriteClick =
+                            libraryViewModel::toggleFavorite,
 
-                        selectedExerciseId =
-                            exercise.id
-                    },
+                        onFavoritesFilterChange =
+                            libraryViewModel::onFavoritesFilterChange,
 
-                    listState =
-                        libraryListState,
+                        onRetryFavorites =
+                            libraryViewModel::retryFavorites,
 
-                    modifier =
-                        Modifier.weight(1f)
-                )
+                        onExerciseClick = { exercise ->
+
+                            selectedExerciseId =
+                                exercise.id
+                        },
+
+                        listState =
+                            libraryListState,
+
+                        modifier =
+                            Modifier.weight(1f)
+                    )
+                }
             }
         }
     }

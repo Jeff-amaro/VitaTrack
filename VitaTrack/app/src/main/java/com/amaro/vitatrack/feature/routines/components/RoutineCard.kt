@@ -29,6 +29,8 @@ fun RoutineCard(
     routine: ExerciseRoutine,
     availableExercises: List<Exercise>,
     catalogAvailable: Boolean,
+    onEdit: () -> Unit,
+    editEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
 
@@ -109,23 +111,40 @@ fun RoutineCard(
                     MaterialTheme.colorScheme.outlineVariant
             )
 
-            TextButton(
-                onClick = {
-
-                    expanded = !expanded
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.SpaceBetween,
+                verticalAlignment =
+                    Alignment.CenterVertically
             ) {
 
-                Text(
-                    text = if (expanded) {
+                TextButton(
+                    onClick = {
 
-                        "Ocultar ejercicios"
-
-                    } else {
-
-                        "Ver ejercicios"
+                        expanded = !expanded
                     }
-                )
+                ) {
+
+                    Text(
+                        text = if (expanded) {
+
+                            "Ocultar ejercicios"
+
+                        } else {
+
+                            "Ver ejercicios"
+                        }
+                    )
+                }
+
+                TextButton(
+                    onClick = onEdit,
+                    enabled = editEnabled
+                ) {
+
+                    Text("Editar")
+                }
             }
 
             if (expanded) {

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
+import com.amaro.vitatrack.core.designsystem.components.VitaButton
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.feature.routines.components.RoutineCard
@@ -29,9 +30,15 @@ fun RoutineScreen(
     onRetry: () -> Unit,
     onRetryCatalog: () -> Unit,
     onClearSuccessMessage: () -> Unit,
+    onCreate: () -> Unit,
+    onEdit: (Long) -> Unit,
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
+
+    val catalogAvailable =
+        !uiState.isCatalogLoading &&
+                uiState.catalogError == null
 
     LazyColumn(
         state = listState,
@@ -57,9 +64,7 @@ fun RoutineScreen(
                 Text(
                     text = "Entrenamiento",
                     style =
-                        MaterialTheme.typography.headlineLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurface
+                        MaterialTheme.typography.headlineLarge
                 )
 
                 Text(
@@ -77,7 +82,7 @@ fun RoutineScreen(
             Column(
                 verticalArrangement =
                     Arrangement.spacedBy(
-                        VitaDimensions.spaceSmall
+                        VitaDimensions.spaceMedium
                     )
             ) {
 
@@ -93,6 +98,17 @@ fun RoutineScreen(
                         MaterialTheme.typography.bodyMedium,
                     color =
                         MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                VitaButton(
+                    text = "+ Crear rutina",
+                    enabled =
+                        !uiState.isLoading &&
+                                uiState.loadError == null &&
+                                !uiState.isSaving &&
+                                catalogAvailable &&
+                                uiState.availableExercises.isNotEmpty(),
+                    onClick = onCreate
                 )
             }
         }
@@ -161,9 +177,7 @@ fun RoutineScreen(
                             )
 
                             Text(
-                                text = uiState.loadError,
-                                style =
-                                    MaterialTheme.typography.bodyMedium
+                                text = uiState.loadError
                             )
 
                             VitaOutlinedButton(
@@ -221,10 +235,6 @@ fun RoutineScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceSmall
-                            ),
                         verticalAlignment =
                             Alignment.CenterVertically
                     ) {
@@ -276,16 +286,18 @@ fun RoutineScreen(
                                     text = "Todavía no tienes rutinas",
                                     style =
                                         MaterialTheme.typography.titleMedium,
-                                    textAlign = TextAlign.Center
+                                    textAlign =
+                                        TextAlign.Center
                                 )
 
                                 Text(
-                                    text = "Aquí aparecerán tus colecciones de ejercicios guardadas.",
+                                    text = "Presiona Crear rutina para guardar tu primera colección de ejercicios.",
                                     style =
                                         MaterialTheme.typography.bodyMedium,
                                     color =
                                         MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
+                                    textAlign =
+                                        TextAlign.Center
                                 )
                             }
                         }
@@ -299,14 +311,22 @@ fun RoutineScreen(
                     ) { routine ->
 
                         RoutineCard(
+
                             routine = routine,
 
                             availableExercises =
                                 uiState.availableExercises,
 
                             catalogAvailable =
-                                !uiState.isCatalogLoading &&
-                                        uiState.catalogError == null
+                                catalogAvailable,
+
+                            editEnabled =
+                                !uiState.isSaving,
+
+                            onEdit = {
+
+                                onEdit(routine.id)
+                            }
                         )
                     }
                 }
