@@ -32,7 +32,22 @@ fun TrainingScreen(
 
     LibraryScreen(
         uiState = uiState,
-        onRetry = libraryViewModel::retryLoading,
+
+        onRetry =
+            libraryViewModel::retryLoading,
+
+        onSearchChange =
+            libraryViewModel::onSearchChange,
+
+        onCategoryChange =
+            libraryViewModel::onCategoryChange,
+
+        onEquipmentChange =
+            libraryViewModel::onEquipmentChange,
+
+        onClearFilters =
+            libraryViewModel::clearFilters,
+
         modifier = modifier
     )
 }

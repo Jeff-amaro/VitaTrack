@@ -13,40 +13,54 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
+import com.amaro.vitatrack.domain.model.ExerciseCategory
 import com.amaro.vitatrack.feature.library.components.ExerciseCard
+import com.amaro.vitatrack.feature.library.components.LibraryFilters
 
 @Composable
 fun LibraryScreen(
     uiState: LibraryUiState,
     onRetry: () -> Unit,
+    onSearchChange: (String) -> Unit,
+    onCategoryChange: (ExerciseCategory?) -> Unit,
+    onEquipmentChange: (LibraryEquipmentFilter) -> Unit,
+    onClearFilters: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
+    val filteredExercises = remember(
+        uiState.exercises,
+        uiState.searchQuery,
+        uiState.selectedCategory,
+        uiState.selectedEquipment
+    ) {
+
+        uiState.filteredExercises
+    }
+
     LazyColumn(
-
         modifier = modifier.fillMaxSize(),
-
         contentPadding = PaddingValues(
             VitaDimensions.screenPadding
         ),
-
         verticalArrangement = Arrangement.spacedBy(
             VitaDimensions.spaceLarge
         )
-
     ) {
 
         item {
 
             Column(
-                verticalArrangement = Arrangement.spacedBy(
-                    VitaDimensions.spaceExtraSmall
-                )
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        VitaDimensions.spaceExtraSmall
+                    )
             ) {
 
                 Text(
@@ -70,9 +84,10 @@ fun LibraryScreen(
         item {
 
             Column(
-                verticalArrangement = Arrangement.spacedBy(
-                    VitaDimensions.spaceSmall
-                )
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        VitaDimensions.spaceSmall
+                    )
             ) {
 
                 Text(
@@ -182,6 +197,17 @@ fun LibraryScreen(
 
                 item {
 
+                    LibraryFilters(
+                        uiState = uiState,
+                        onSearchChange = onSearchChange,
+                        onCategoryChange = onCategoryChange,
+                        onEquipmentChange = onEquipmentChange,
+                        onClearFilters = onClearFilters
+                    )
+                }
+
+                item {
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement =
@@ -200,7 +226,16 @@ fun LibraryScreen(
                         )
 
                         Text(
-                            text = "${uiState.totalExercises} disponibles",
+                            text = if (
+                                uiState.hasActiveFilters
+                            ) {
+
+                                "${filteredExercises.size} de ${uiState.totalExercises}"
+
+                            } else {
+
+                                "${uiState.totalExercises} disponibles"
+                            },
                             style =
                                 MaterialTheme.typography.labelMedium,
                             color =
@@ -209,14 +244,52 @@ fun LibraryScreen(
                     }
                 }
 
-                items(
-                    items = uiState.exercises,
-                    key = { exercise -> exercise.id }
-                ) { exercise ->
+                if (filteredExercises.isEmpty()) {
 
-                    ExerciseCard(
-                        exercise = exercise
-                    )
+                    item {
+
+                        VitaCard {
+
+                            Column(
+                                verticalArrangement =
+                                    Arrangement.spacedBy(
+                                        VitaDimensions.spaceMedium
+                                    )
+                            ) {
+
+                                Text(
+                                    text = "No se encontraron ejercicios",
+                                    style =
+                                        MaterialTheme.typography.titleMedium
+                                )
+
+                                Text(
+                                    text = "Prueba con otro nombre o cambia los filtros seleccionados.",
+                                    style =
+                                        MaterialTheme.typography.bodyMedium,
+                                    color =
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                VitaOutlinedButton(
+                                    text = "Mostrar todos los ejercicios",
+                                    onClick = onClearFilters
+                                )
+                            }
+                        }
+                    }
+
+                } else {
+
+                    items(
+                        items = filteredExercises,
+                        key = { exercise -> exercise.id }
+                    ) { exercise ->
+
+                        ExerciseCard(
+                            exercise = exercise
+                        )
+                    }
                 }
             }
         }

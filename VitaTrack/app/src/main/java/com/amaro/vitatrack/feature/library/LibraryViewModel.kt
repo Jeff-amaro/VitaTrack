@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.amaro.vitatrack.domain.model.ExerciseCategory
 import com.amaro.vitatrack.domain.repository.ExerciseRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +61,53 @@ class LibraryViewModel(
                     error = "No se pudo cargar la biblioteca de ejercicios."
                 )
             }
+        }
+    }
+
+    fun onSearchChange(value: String) {
+
+        _uiState.update {
+
+            it.copy(
+                searchQuery = value
+            )
+        }
+    }
+
+    fun onCategoryChange(
+        category: ExerciseCategory?
+    ) {
+
+        _uiState.update {
+
+            it.copy(
+                selectedCategory = category
+            )
+        }
+    }
+
+    fun onEquipmentChange(
+        equipment: LibraryEquipmentFilter
+    ) {
+
+        _uiState.update {
+
+            it.copy(
+                selectedEquipment = equipment
+            )
+        }
+    }
+
+    fun clearFilters() {
+
+        _uiState.update {
+
+            it.copy(
+                searchQuery = "",
+                selectedCategory = null,
+                selectedEquipment =
+                    LibraryEquipmentFilter.ALL
+            )
         }
     }
 
