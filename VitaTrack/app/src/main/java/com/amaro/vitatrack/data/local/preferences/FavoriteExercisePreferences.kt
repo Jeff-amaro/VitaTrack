@@ -1,6 +1,8 @@
 package com.amaro.vitatrack.data.local.preferences
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -13,11 +15,12 @@ private val Context.favoritesDataStore by preferencesDataStore(
 )
 
 class FavoriteExercisePreferences(
-    context: Context
+    private val dataStore: DataStore<Preferences>
 ) : FavoriteExerciseRepository {
 
-    private val dataStore =
+    constructor(context: Context) : this(
         context.applicationContext.favoritesDataStore
+    )
 
     companion object {
 
