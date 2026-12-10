@@ -1,43 +1,38 @@
 package com.amaro.vitatrack.feature.training
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import com.amaro.vitatrack.core.designsystem.VitaDimensions
-import com.amaro.vitatrack.core.designsystem.components.VitaCard
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
+import com.amaro.vitatrack.feature.library.LibraryScreen
+import com.amaro.vitatrack.feature.library.LibraryViewModel
 
 @Composable
 fun TrainingScreen(
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(VitaDimensions.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(
-            VitaDimensions.spaceLarge
-        )
-    ) {
-        Text(
-            text = "Entrenamiento",
-            style = MaterialTheme.typography.headlineLarge
-        )
 
-        VitaCard {
-            Text(
-                text = "Entrenamiento en casa",
-                style = MaterialTheme.typography.titleLarge
-            )
+    val factory = remember {
 
-            Text(
-                text = "Biblioteca de ejercicios, rutinas y actividades.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+        LibraryViewModel.factory(
+            repository = ExerciseRepositoryImpl()
+        )
     }
+
+    val libraryViewModel: LibraryViewModel =
+        viewModel(
+            factory = factory
+        )
+
+    val uiState by libraryViewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    LibraryScreen(
+        uiState = uiState,
+        onRetry = libraryViewModel::retryLoading,
+        modifier = modifier
+    )
 }
