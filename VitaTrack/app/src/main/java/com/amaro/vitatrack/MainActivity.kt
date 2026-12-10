@@ -6,8 +6,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.amaro.vitatrack.core.designsystem.ThemeViewModel
 import com.amaro.vitatrack.feature.home.HomeScreen
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
@@ -19,12 +26,46 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            VitaTrackTheme {
+
+            val themeViewModel: ThemeViewModel = viewModel()
+
+            val darkMode by themeViewModel.darkMode
+                .collectAsStateWithLifecycle()
+
+            val themeError by themeViewModel.error
+                .collectAsStateWithLifecycle()
+
+            SideEffect {
+                val controller =
+                    WindowCompat.getInsetsController(
+                        window,
+                        window.decorView
+                    )
+
+                controller.isAppearanceLightStatusBars =
+                    !darkMode
+
+                controller.isAppearanceLightNavigationBars =
+                    !darkMode
+            }
+
+            VitaTrackTheme(
+                darkTheme = darkMode
+            ) {
+
                 Scaffold(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor =
+                        MaterialTheme.colorScheme.background
                 ) { innerPadding ->
+
                     HomeScreen(
-                        modifier = Modifier.padding(innerPadding)
+                        modifier =
+                            Modifier.padding(innerPadding),
+                        darkMode = darkMode,
+                        onThemeChange =
+                            themeViewModel::setDarkMode,
+                        themeError = themeError
                     )
                 }
             }
