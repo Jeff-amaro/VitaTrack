@@ -6,23 +6,22 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.amaro.vitatrack.data.local.dao.ActivityDao
 import com.amaro.vitatrack.data.local.dao.RoutineDao
+import com.amaro.vitatrack.data.local.dao.SessionDao
 import com.amaro.vitatrack.data.local.entity.ActivityEntity
 import com.amaro.vitatrack.data.local.entity.RoutineEntity
 import com.amaro.vitatrack.data.local.entity.RoutineExerciseEntity
+import com.amaro.vitatrack.data.local.entity.SessionEntity
+import com.amaro.vitatrack.data.local.entity.SessionExerciseEntity
 
 @Database(
-
     entities = [
-
         ActivityEntity::class,
-
         RoutineEntity::class,
-
-        RoutineExerciseEntity::class
+        RoutineExerciseEntity::class,
+        SessionEntity::class,
+        SessionExerciseEntity::class
     ],
-
-    version = 2,
-
+    version = 3,
     exportSchema = true
 )
 abstract class VitaTrackDatabase :
@@ -33,6 +32,9 @@ abstract class VitaTrackDatabase :
 
     abstract fun routineDao():
             RoutineDao
+
+    abstract fun sessionDao():
+            SessionDao
 
     companion object {
 
@@ -50,19 +52,15 @@ abstract class VitaTrackDatabase :
             return INSTANCE ?: synchronized(this) {
 
                 INSTANCE ?: Room.databaseBuilder(
-
                     context.applicationContext,
-
                     VitaTrackDatabase::class.java,
-
                     DATABASE_NAME
-
                 )
                     .addMigrations(
-                        DatabaseMigrations.MIGRATION_1_2
+                        DatabaseMigrations.MIGRATION_1_2,
+                        DatabaseMigrations.MIGRATION_2_3
                     )
                     .build()
-
                     .also { database ->
 
                         INSTANCE = database

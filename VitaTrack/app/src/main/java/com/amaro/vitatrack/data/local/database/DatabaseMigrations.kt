@@ -69,4 +69,82 @@ object DatabaseMigrations {
                 )
             }
         }
+
+    val MIGRATION_2_3 =
+        object : Migration(2, 3) {
+
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS
+                    `exercise_sessions` (
+
+                        `id` INTEGER PRIMARY KEY
+                            AUTOINCREMENT NOT NULL,
+
+                        `title` TEXT NOT NULL,
+
+                        `source_routine_id` INTEGER,
+
+                        `recorded_at` INTEGER NOT NULL,
+
+                        `duration_minutes` INTEGER,
+
+                        `notes` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS
+                    `index_exercise_sessions_recorded_at`
+
+                    ON `exercise_sessions` (
+                        `recorded_at`
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS
+                    `session_exercises` (
+
+                        `session_id` INTEGER NOT NULL,
+
+                        `exercise_id` TEXT NOT NULL,
+
+                        `position` INTEGER NOT NULL,
+
+                        PRIMARY KEY(
+                            `session_id`,
+                            `exercise_id`
+                        ),
+
+                        FOREIGN KEY(`session_id`)
+                            REFERENCES
+                            `exercise_sessions`(`id`)
+                            ON UPDATE NO ACTION
+                            ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE UNIQUE INDEX IF NOT EXISTS
+                    `index_session_exercises_session_id_position`
+
+                    ON `session_exercises` (
+                        `session_id`,
+                        `position`
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 }
