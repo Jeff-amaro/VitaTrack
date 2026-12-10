@@ -1,9 +1,6 @@
 package com.amaro.vitatrack
 
-import android.content.pm.ApplicationInfo
-import android.database.sqlite.SQLiteException
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,7 +12,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -25,26 +21,42 @@ import com.amaro.vitatrack.core.designsystem.ThemeViewModel
 import com.amaro.vitatrack.core.navigation.VitaNavigationBar
 import com.amaro.vitatrack.core.navigation.VitaNavHost
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
+import com.amaro.vitatrack.data.repository.ActivityRepositoryImpl
+import com.amaro.vitatrack.feature.records.RecordsViewModel
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
+    private val recordsViewModelFactory by lazy {
+
+        val database =
+            VitaTrackDatabase.getInstance(
+                applicationContext
+            )
+
+        val repository =
+            ActivityRepositoryImpl(
+                database.activityDao()
+            )
+
+        RecordsViewModel.factory(repository)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
 
-        // Verificacion temporal en desarrollo
-        if ((applicationInfo.flags and
-                    ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            initializeDatabase()
-        }
-
         setContent {
 
-            val themeViewModel: ThemeViewModel = viewModel()
+            val themeViewModel: ThemeViewModel =
+                viewModel()
+
+            val recordsViewModel: RecordsViewModel =
+                viewModel(
+                    factory = recordsViewModelFactory
+                )
 
             val darkMode by themeViewModel.darkMode
                 .collectAsStateWithLifecycle()
@@ -53,6 +65,7 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle()
 
             SideEffect {
+
                 val controller =
                     WindowCompat.getInsetsController(
                         window,
@@ -116,41 +129,13 @@ class MainActivity : ComponentActivity() {
                         darkMode = darkMode,
                         onThemeChange =
                             themeViewModel::setDarkMode,
+                        recordsViewModel =
+                            recordsViewModel,
                         themeError = themeError,
                         modifier =
                             Modifier.padding(innerPadding)
                     )
                 }
-            }
-        }
-    }
-
-    private fun initializeDatabase() {
-
-        lifecycleScope.launch {
-
-            try {
-                val database =
-                    VitaTrackDatabase.getInstance(
-                        applicationContext
-                    )
-
-                database.activityDao()
-                    .observeAll()
-                    .first()
-
-                Log.d(
-                    "VitaTrackDB",
-                    "Base de datos inicializada correctamente"
-                )
-
-            } catch (exception: SQLiteException) {
-
-                Log.e(
-                    "VitaTrackDB",
-                    "Error al inicializar la base de datos",
-                    exception
-                )
             }
         }
     }
