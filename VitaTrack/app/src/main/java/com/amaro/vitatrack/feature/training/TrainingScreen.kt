@@ -1,7 +1,15 @@
 package com.amaro.vitatrack.feature.training
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,11 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.amaro.vitatrack.core.designsystem.VitaDimensions
+import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.local.preferences.FavoriteExercisePreferences
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
+import com.amaro.vitatrack.data.repository.RoutineRepositoryImpl
 import com.amaro.vitatrack.feature.library.ExerciseDetailScreen
 import com.amaro.vitatrack.feature.library.LibraryScreen
 import com.amaro.vitatrack.feature.library.LibraryViewModel
+import com.amaro.vitatrack.feature.routines.RoutineScreen
+import com.amaro.vitatrack.feature.routines.RoutineViewModel
 
 @Composable
 fun TrainingScreen(
@@ -26,49 +39,109 @@ fun TrainingScreen(
     val context =
         LocalContext.current.applicationContext
 
-    val factory = remember(context) {
+    val exerciseRepository = remember {
+
+        ExerciseRepositoryImpl()
+    }
+
+    val libraryFactory = remember(context) {
 
         LibraryViewModel.factory(
-            repository = ExerciseRepositoryImpl(),
+
+            repository = exerciseRepository,
+
             favoritesRepository =
                 FavoriteExercisePreferences(context)
         )
     }
 
+    val routineFactory = remember(context) {
+
+        val database =
+            VitaTrackDatabase.getInstance(context)
+
+        val routineRepository =
+            RoutineRepositoryImpl(
+
+                routineDao =
+                    database.routineDao(),
+
+                exerciseRepository =
+                    exerciseRepository
+            )
+
+        RoutineViewModel.factory(
+
+            routineRepository =
+                routineRepository,
+
+            exerciseRepository =
+                exerciseRepository
+        )
+    }
+
     val libraryViewModel: LibraryViewModel =
         viewModel(
-            factory = factory
+            factory = libraryFactory
         )
 
-    val uiState by libraryViewModel.uiState
+    val routineViewModel: RoutineViewModel =
+        viewModel(
+            factory = routineFactory
+        )
+
+    val libraryState by libraryViewModel.uiState
         .collectAsStateWithLifecycle()
 
-    val listState = rememberLazyListState()
+    val routineState by routineViewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    val libraryListState =
+        rememberLazyListState()
+
+    val routineListState =
+        rememberLazyListState()
+
+    var showRoutines by rememberSaveable {
+
+        mutableStateOf(false)
+    }
 
     var selectedExerciseId by rememberSaveable {
 
         mutableStateOf<String?>(null)
     }
 
-    val selectedExercise = uiState.exercises
-        .firstOrNull { exercise ->
+    val selectedExercise =
+        libraryState.exercises
+            .firstOrNull { exercise ->
 
-            exercise.id == selectedExerciseId
-        }
+                exercise.id == selectedExerciseId
+            }
 
     BackHandler(
-        enabled = selectedExercise != null
+        enabled =
+            selectedExercise != null ||
+                    showRoutines
     ) {
 
-        selectedExerciseId = null
+        if (selectedExercise != null) {
+
+            selectedExerciseId = null
+
+        } else {
+
+            showRoutines = false
+        }
     }
 
     if (selectedExercise != null) {
 
         ExerciseDetailScreen(
+
             exercise = selectedExercise,
 
-            uiState = uiState,
+            uiState = libraryState,
 
             onFavoriteClick = {
 
@@ -90,41 +163,120 @@ fun TrainingScreen(
 
     } else {
 
-        LibraryScreen(
-            uiState = uiState,
+        Column(
+            modifier = modifier.fillMaxSize()
+        ) {
 
-            onRetry =
-                libraryViewModel::retryLoading,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal =
+                            VitaDimensions.screenPadding,
 
-            onSearchChange =
-                libraryViewModel::onSearchChange,
+                        vertical =
+                            VitaDimensions.spaceSmall
+                    ),
+                horizontalArrangement =
+                    Arrangement.spacedBy(
+                        VitaDimensions.spaceMedium
+                    )
+            ) {
 
-            onCategoryChange =
-                libraryViewModel::onCategoryChange,
+                FilterChip(
+                    selected = !showRoutines,
 
-            onEquipmentChange =
-                libraryViewModel::onEquipmentChange,
+                    onClick = {
 
-            onClearFilters =
-                libraryViewModel::clearFilters,
+                        showRoutines = false
+                    },
 
-            onFavoriteClick =
-                libraryViewModel::toggleFavorite,
+                    label = {
 
-            onFavoritesFilterChange =
-                libraryViewModel::onFavoritesFilterChange,
+                        Text("Biblioteca")
+                    }
+                )
 
-            onRetryFavorites =
-                libraryViewModel::retryFavorites,
+                FilterChip(
+                    selected = showRoutines,
 
-            onExerciseClick = { exercise ->
+                    onClick = {
 
-                selectedExerciseId = exercise.id
-            },
+                        showRoutines = true
+                    },
 
-            listState = listState,
+                    label = {
 
-            modifier = modifier
-        )
+                        Text("Mis rutinas")
+                    }
+                )
+            }
+
+            if (showRoutines) {
+
+                RoutineScreen(
+
+                    uiState = routineState,
+
+                    onRetry =
+                        routineViewModel::retryLoading,
+
+                    onRetryCatalog =
+                        routineViewModel::retryCatalog,
+
+                    onClearSuccessMessage =
+                        routineViewModel::clearSuccessMessage,
+
+                    listState =
+                        routineListState,
+
+                    modifier =
+                        Modifier.weight(1f)
+                )
+
+            } else {
+
+                LibraryScreen(
+
+                    uiState = libraryState,
+
+                    onRetry =
+                        libraryViewModel::retryLoading,
+
+                    onSearchChange =
+                        libraryViewModel::onSearchChange,
+
+                    onCategoryChange =
+                        libraryViewModel::onCategoryChange,
+
+                    onEquipmentChange =
+                        libraryViewModel::onEquipmentChange,
+
+                    onClearFilters =
+                        libraryViewModel::clearFilters,
+
+                    onFavoriteClick =
+                        libraryViewModel::toggleFavorite,
+
+                    onFavoritesFilterChange =
+                        libraryViewModel::onFavoritesFilterChange,
+
+                    onRetryFavorites =
+                        libraryViewModel::retryFavorites,
+
+                    onExerciseClick = { exercise ->
+
+                        selectedExerciseId =
+                            exercise.id
+                    },
+
+                    listState =
+                        libraryListState,
+
+                    modifier =
+                        Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
