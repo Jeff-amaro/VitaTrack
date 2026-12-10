@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -34,9 +34,12 @@ fun SessionScreen(
 
         uiState.isSummaryOpen -> {
 
-            SessionPreview(
+            SessionSummaryScreen(
                 uiState = uiState,
-                onBack = viewModel::backToForm,
+                onSave =
+                    viewModel::saveSession,
+                onBack =
+                    viewModel::backToForm,
                 modifier = modifier
             )
         }
@@ -86,6 +89,10 @@ fun SessionScreen(
                     viewModel::retryCatalog,
                 onRetryRoutines =
                     viewModel::retryRoutines,
+                onRetryLoading =
+                    viewModel::retryLoading,
+                onClearSuccessMessage =
+                    viewModel::clearSuccessMessage,
                 modifier = modifier
             )
         }
@@ -99,6 +106,8 @@ private fun SessionStartScreen(
     onStartFromRoutine: (Long) -> Unit,
     onRetryCatalog: () -> Unit,
     onRetryRoutines: () -> Unit,
+    onRetryLoading: () -> Unit,
+    onClearSuccessMessage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -147,6 +156,47 @@ private fun SessionStartScreen(
             )
         }
 
+        uiState.successMessage?.let { message ->
+
+            item {
+
+                VitaCard {
+
+                    Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(
+                                VitaDimensions.spaceSmall
+                            )
+                    ) {
+
+                        Text(
+                            text = message,
+                            style =
+                                MaterialTheme.typography.titleMedium,
+                            color =
+                                MaterialTheme.colorScheme.primary
+                        )
+
+                        Text(
+                            text = "Tu información se ha guardado en este dispositivo.",
+                            style =
+                                MaterialTheme.typography.bodyMedium,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        TextButton(
+                            onClick =
+                                onClearSuccessMessage
+                        ) {
+
+                            Text("Cerrar")
+                        }
+                    }
+                }
+            }
+        }
+
         item {
 
             VitaCard {
@@ -174,9 +224,88 @@ private fun SessionStartScreen(
 
                     VitaButton(
                         text = "Nuevo registro",
-                        enabled = uiState.canStartSession,
+                        enabled =
+                            uiState.canStartSession,
                         onClick = onCreate
                     )
+                }
+            }
+        }
+
+        when {
+
+            uiState.isLoading -> {
+
+                item {
+
+                    Text(
+                        text = "Cargando registros...",
+                        style =
+                            MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            uiState.loadError != null -> {
+
+                item {
+
+                    VitaCard {
+
+                        Column(
+                            verticalArrangement =
+                                Arrangement.spacedBy(
+                                    VitaDimensions.spaceMedium
+                                )
+                        ) {
+
+                            Text(
+                                text =
+                                    uiState.loadError.orEmpty(),
+                                color =
+                                    MaterialTheme.colorScheme.error
+                            )
+
+                            VitaOutlinedButton(
+                                text = "Reintentar registros",
+                                onClick = onRetryLoading
+                            )
+                        }
+                    }
+                }
+            }
+
+            else -> {
+
+                item {
+
+                    VitaCard {
+
+                        Text(
+                            text = "Registros guardados",
+                            style =
+                                MaterialTheme.typography.titleMedium
+                        )
+
+                        Text(
+                            text = if (
+                                uiState.totalSessions == 1
+                            ) {
+
+                                "1 sesión registrada"
+
+                            } else {
+
+                                "${uiState.totalSessions} sesiones registradas"
+                            },
+                            style =
+                                MaterialTheme.typography.bodyMedium,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -250,7 +379,8 @@ private fun SessionStartScreen(
                         ) {
 
                             Text(
-                                text = uiState.routinesError.orEmpty(),
+                                text =
+                                    uiState.routinesError.orEmpty(),
                                 color =
                                     MaterialTheme.colorScheme.error
                             )
@@ -309,7 +439,9 @@ private fun SessionStartScreen(
                                     MaterialTheme.typography.titleMedium
                             )
 
-                            if (routine.description.isNotBlank()) {
+                            if (
+                                routine.description.isNotBlank()
+                            ) {
 
                                 Text(
                                     text = routine.description,
@@ -322,148 +454,19 @@ private fun SessionStartScreen(
 
                             VitaOutlinedButton(
                                 text = "Registrar sesión",
-                                enabled = uiState.canStartSession,
+                                enabled =
+                                    uiState.canStartSession,
                                 onClick = {
-                                    onStartFromRoutine(routine.id)
+
+                                    onStartFromRoutine(
+                                        routine.id
+                                    )
                                 }
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SessionPreview(
-    uiState: SessionUiState,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-
-    val session =
-        uiState.pendingSession ?: return
-
-    val exercisesById =
-        uiState.availableExercises.associateBy {
-            it.id
-        }
-
-    BackHandler(enabled = true) {
-
-        onBack()
-    }
-
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            VitaDimensions.screenPadding
-        ),
-        verticalArrangement =
-            Arrangement.spacedBy(
-                VitaDimensions.spaceLarge
-            )
-    ) {
-
-        item {
-
-            Text(
-                text = "Vista previa de sesión",
-                style =
-                    MaterialTheme.typography.headlineLarge
-            )
-        }
-
-        item {
-
-            VitaCard {
-
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            VitaDimensions.spaceMedium
-                        )
-                ) {
-
-                    Text(
-                        text = session.title,
-                        style =
-                            MaterialTheme.typography.titleLarge
-                    )
-
-                    Text(
-                        text = if (session.hasRoutine) {
-                            "Registro desde una rutina"
-                        } else {
-                            "Registro individual"
-                        },
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    HorizontalDivider()
-
-                    Text(
-                        text = "Actividades registradas",
-                        style =
-                            MaterialTheme.typography.titleMedium
-                    )
-
-                    session.exerciseIds.forEach {
-                            exerciseId ->
-
-                        Text(
-                            text = exercisesById[exerciseId]?.name
-                                ?: "Ejercicio no disponible"
-                        )
-                    }
-
-                    HorizontalDivider()
-
-                    Text(
-                        text = "Duración registrada",
-                        style =
-                            MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(
-                        text = session.durationMinutes?.let {
-                            "$it minutos"
-                        } ?: "No especificada"
-                    )
-
-                    HorizontalDivider()
-
-                    Text(
-                        text = "Observaciones",
-                        style =
-                            MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(
-                        text = session.notes.ifBlank {
-                            "Sin observaciones"
-                        }
-                    )
-                }
-            }
-        }
-
-        item {
-
-            Text(
-                text = "Vista previa. El registro todavía no se ha guardado.",
-                style =
-                    MaterialTheme.typography.bodySmall,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            VitaOutlinedButton(
-                text = "Volver al formulario",
-                onClick = onBack
-            )
         }
     }
 }
