@@ -246,6 +246,75 @@ class RoutineViewModel(
         }
     }
 
+    fun moveExerciseUp(exerciseId: String) {
+
+        moveExercise(
+            exerciseId = exerciseId,
+            direction = -1
+        )
+    }
+
+    fun moveExerciseDown(exerciseId: String) {
+
+        moveExercise(
+            exerciseId = exerciseId,
+            direction = 1
+        )
+    }
+
+    private fun moveExercise(
+        exerciseId: String,
+        direction: Int
+    ) {
+
+        if (direction != -1 &&
+            direction != 1
+        ) return
+
+        _uiState.update { state ->
+
+            if (!state.formEnabled) {
+                return@update state
+            }
+
+            val currentIndex =
+                state.selectedExerciseIds
+                    .indexOf(exerciseId)
+
+            if (currentIndex == -1) {
+                return@update state
+            }
+
+            val targetIndex =
+                currentIndex + direction
+
+            if (
+                targetIndex !in
+                state.selectedExerciseIds.indices
+            ) {
+                return@update state
+            }
+
+            val reorderedIds =
+                state.selectedExerciseIds
+                    .toMutableList()
+
+            val movedExercise =
+                reorderedIds.removeAt(currentIndex)
+
+            reorderedIds.add(
+                targetIndex,
+                movedExercise
+            )
+
+            state.copy(
+                selectedExerciseIds =
+                    reorderedIds.toList(),
+                saveError = null
+            )
+        }
+    }
+
     fun clearSelectedExercises() {
 
         if (!_uiState.value.formEnabled) return
@@ -314,7 +383,8 @@ class RoutineViewModel(
 
                     val updatedRoutine = original.copy(
                         name = state.name.trim(),
-                        description = state.description.trim(),
+                        description =
+                            state.description.trim(),
                         exerciseIds =
                             state.selectedExerciseIds.toList(),
                         updatedAtMillis = maxOf(
@@ -331,7 +401,8 @@ class RoutineViewModel(
 
                     val newRoutine = ExerciseRoutine(
                         name = state.name.trim(),
-                        description = state.description.trim(),
+                        description =
+                            state.description.trim(),
                         exerciseIds =
                             state.selectedExerciseIds.toList()
                     )

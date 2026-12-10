@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaButton
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
@@ -40,6 +45,8 @@ fun RoutineFormScreen(
     onNameChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onExerciseToggle: (String) -> Unit,
+    onMoveExerciseUp: (String) -> Unit,
+    onMoveExerciseDown: (String) -> Unit,
     onClearExercises: () -> Unit,
     onRetryCatalog: () -> Unit,
     onRetryLoading: () -> Unit,
@@ -49,7 +56,6 @@ fun RoutineFormScreen(
 ) {
 
     var showDiscardDialog by rememberSaveable {
-
         mutableStateOf(false)
     }
 
@@ -69,7 +75,6 @@ fun RoutineFormScreen(
     }
 
     BackHandler(enabled = true) {
-
         requestCancel()
     }
 
@@ -95,7 +100,6 @@ fun RoutineFormScreen(
                         onCancel()
                     }
                 ) {
-
                     Text("Descartar")
                 }
             },
@@ -106,7 +110,6 @@ fun RoutineFormScreen(
                         showDiscardDialog = false
                     }
                 ) {
-
                     Text("Seguir editando")
                 }
             }
@@ -121,6 +124,11 @@ fun RoutineFormScreen(
         !uiState.isCatalogLoading &&
                 uiState.catalogError == null
 
+    val exercisesById =
+        uiState.availableExercises.associateBy {
+            it.id
+        }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -134,31 +142,38 @@ fun RoutineFormScreen(
 
         item {
 
-            TextButton(
-                enabled = !uiState.isSaving,
-                onClick = requestCancel
+            Column(
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        VitaDimensions.spaceSmall
+                    )
             ) {
 
-                Text("← Volver a mis rutinas")
+                TextButton(
+                    enabled = !uiState.isSaving,
+                    onClick = requestCancel
+                ) {
+                    Text("← Volver a mis rutinas")
+                }
+
+                Text(
+                    text = if (uiState.isEditing) {
+                        "Editar rutina"
+                    } else {
+                        "Nueva rutina"
+                    },
+                    style =
+                        MaterialTheme.typography.headlineLarge
+                )
+
+                Text(
+                    text = "Organiza los ejercicios que quieras consultar.",
+                    style =
+                        MaterialTheme.typography.bodyMedium,
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-
-            Text(
-                text = if (uiState.isEditing) {
-                    "Editar rutina"
-                } else {
-                    "Nueva rutina"
-                },
-                style =
-                    MaterialTheme.typography.headlineLarge
-            )
-
-            Text(
-                text = "Organiza los ejercicios que quieras consultar.",
-                style =
-                    MaterialTheme.typography.bodyMedium,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
 
         item {
@@ -188,11 +203,8 @@ fun RoutineFormScreen(
                         isError = showNameError,
                         supportingText =
                             if (showNameError) {
-
                                 uiState.nameError
-
                             } else {
-
                                 "${uiState.name.length}/${RoutineValidator.MAX_NAME_LENGTH} caracteres"
                             }
                     )
@@ -249,7 +261,7 @@ fun RoutineFormScreen(
                 Column(
                     verticalArrangement =
                         Arrangement.spacedBy(
-                            VitaDimensions.spaceSmall
+                            VitaDimensions.spaceMedium
                         )
                 ) {
 
@@ -267,44 +279,75 @@ fun RoutineFormScreen(
 
                     } else {
 
+                        Text(
+                            text = "Utiliza las flechas para cambiar el orden de los ejercicios.",
+                            style =
+                                MaterialTheme.typography.bodySmall,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
                         uiState.selectedExerciseIds
                             .forEachIndexed {
                                     index, exerciseId ->
 
                                 val exercise =
-                                    uiState.availableExercises
-                                        .firstOrNull {
-                                            it.id == exerciseId
-                                        }
+                                    exercisesById[exerciseId]
 
-                                Row(
-                                    modifier =
-                                        Modifier.fillMaxWidth(),
-                                    verticalAlignment =
-                                        Alignment.CenterVertically
+                                SelectedExerciseRow(
+
+                                    position = index + 1,
+
+                                    exerciseName =
+                                        exercise?.name
+                                            ?: "Ejercicio no disponible ($exerciseId)",
+
+                                    category =
+                                        exercise?.category?.label,
+
+                                    canMoveUp =
+                                        uiState.formEnabled &&
+                                                index > 0,
+
+                                    canMoveDown =
+                                        uiState.formEnabled &&
+                                                index <
+                                                uiState.selectedExerciseIds.lastIndex,
+
+                                    enabled =
+                                        uiState.formEnabled,
+
+                                    onMoveUp = {
+
+                                        onMoveExerciseUp(
+                                            exerciseId
+                                        )
+                                    },
+
+                                    onMoveDown = {
+
+                                        onMoveExerciseDown(
+                                            exerciseId
+                                        )
+                                    },
+
+                                    onRemove = {
+
+                                        onExerciseToggle(
+                                            exerciseId
+                                        )
+                                    }
+                                )
+
+                                if (
+                                    index <
+                                    uiState.selectedExerciseIds.lastIndex
                                 ) {
 
-                                    Text(
-                                        text = "${index + 1}. ${exercise?.name ?: exerciseId}",
-                                        modifier =
-                                            Modifier.weight(1f),
-                                        style =
-                                            MaterialTheme.typography.bodyMedium
+                                    HorizontalDivider(
+                                        color =
+                                            MaterialTheme.colorScheme.outlineVariant
                                     )
-
-                                    TextButton(
-                                        enabled =
-                                            uiState.formEnabled,
-                                        onClick = {
-
-                                            onExerciseToggle(
-                                                exerciseId
-                                            )
-                                        }
-                                    ) {
-
-                                        Text("Quitar")
-                                    }
                                 }
                             }
 
@@ -316,18 +359,19 @@ fun RoutineFormScreen(
                     }
 
                     if (
-                        uiState.selectedExerciseIds
-                            .isNotEmpty() &&
-                        uiState.exercisesError != null
+                        uiState.selectedExerciseIds.isNotEmpty()
                     ) {
 
-                        Text(
-                            text = uiState.exercisesError.orEmpty(),
-                            color =
-                                MaterialTheme.colorScheme.error,
-                            style =
-                                MaterialTheme.typography.bodySmall
-                        )
+                        uiState.exercisesError?.let { error ->
+
+                            Text(
+                                text = error,
+                                color =
+                                    MaterialTheme.colorScheme.error,
+                                style =
+                                    MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
             }
@@ -347,7 +391,6 @@ fun RoutineFormScreen(
             uiState.isCatalogLoading -> {
 
                 item {
-
                     CircularProgressIndicator()
                 }
             }
@@ -359,7 +402,7 @@ fun RoutineFormScreen(
                     VitaCard {
 
                         Text(
-                            text = uiState.catalogError,
+                            text = uiState.catalogError.orEmpty(),
                             color =
                                 MaterialTheme.colorScheme.error
                         )
@@ -476,6 +519,136 @@ fun RoutineFormScreen(
                     text = "Cancelar",
                     enabled = !uiState.isSaving,
                     onClick = requestCancel
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectedExerciseRow(
+    position: Int,
+    exerciseName: String,
+    category: String?,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    enabled: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit
+) {
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement =
+            Arrangement.spacedBy(
+                VitaDimensions.spaceSmall
+            )
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment =
+                Alignment.CenterVertically,
+            horizontalArrangement =
+                Arrangement.spacedBy(
+                    VitaDimensions.spaceMedium
+                )
+        ) {
+
+            Surface(
+                color =
+                    MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(
+                    VitaDimensions.radiusMedium
+                )
+            ) {
+
+                Text(
+                    text = position.toString(),
+                    modifier = Modifier.padding(
+                        VitaDimensions.spaceMedium
+                    ),
+                    style =
+                        MaterialTheme.typography.titleMedium,
+                    color =
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        VitaDimensions.spaceExtraSmall
+                    )
+            ) {
+
+                Text(
+                    text = exerciseName,
+                    style =
+                        MaterialTheme.typography.titleSmall
+                )
+
+                category?.let {
+
+                    Text(
+                        text = it,
+                        style =
+                            MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment =
+                Alignment.CenterVertically
+        ) {
+
+            TextButton(
+                onClick = onMoveUp,
+                enabled = canMoveUp,
+                modifier = Modifier.semantics {
+                    contentDescription =
+                        "Subir $exerciseName"
+                }
+            ) {
+                Text("↑ Subir")
+            }
+
+            TextButton(
+                onClick = onMoveDown,
+                enabled = canMoveDown,
+                modifier = Modifier.semantics {
+                    contentDescription =
+                        "Bajar $exerciseName"
+                }
+            ) {
+                Text("↓ Bajar")
+            }
+
+            TextButton(
+                onClick = onRemove,
+                enabled = enabled,
+                modifier = Modifier.semantics {
+                    contentDescription =
+                        "Quitar $exerciseName"
+                }
+            ) {
+
+                Text(
+                    text = "Quitar",
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                            .copy(alpha = 0.38f)
+                    }
                 )
             }
         }

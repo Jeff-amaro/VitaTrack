@@ -140,6 +140,13 @@ fun TrainingScreen(
                     routineViewModel::onDescriptionChange,
                 onExerciseToggle =
                     routineViewModel::toggleExercise,
+
+                onMoveExerciseUp =
+                    routineViewModel::moveExerciseUp,
+
+                onMoveExerciseDown =
+                    routineViewModel::moveExerciseDown,
+
                 onClearExercises =
                     routineViewModel::clearSelectedExercises,
                 onRetryCatalog =
