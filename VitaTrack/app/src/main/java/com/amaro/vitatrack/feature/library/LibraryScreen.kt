@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
+import com.amaro.vitatrack.domain.model.Exercise
 import com.amaro.vitatrack.domain.model.ExerciseCategory
 import com.amaro.vitatrack.feature.library.components.ExerciseCard
 import com.amaro.vitatrack.feature.library.components.LibraryFilters
@@ -31,6 +33,8 @@ fun LibraryScreen(
     onCategoryChange: (ExerciseCategory?) -> Unit,
     onEquipmentChange: (LibraryEquipmentFilter) -> Unit,
     onClearFilters: () -> Unit,
+    onExerciseClick: (Exercise) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
 
@@ -45,6 +49,7 @@ fun LibraryScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             VitaDimensions.screenPadding
@@ -287,7 +292,10 @@ fun LibraryScreen(
                     ) { exercise ->
 
                         ExerciseCard(
-                            exercise = exercise
+                            exercise = exercise,
+                            onClick = {
+                                onExerciseClick(exercise)
+                            }
                         )
                     }
                 }

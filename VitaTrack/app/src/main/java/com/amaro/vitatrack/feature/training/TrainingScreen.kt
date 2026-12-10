@@ -1,12 +1,18 @@
 package com.amaro.vitatrack.feature.training
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
+import com.amaro.vitatrack.feature.library.ExerciseDetailScreen
 import com.amaro.vitatrack.feature.library.LibraryScreen
 import com.amaro.vitatrack.feature.library.LibraryViewModel
 
@@ -30,24 +36,65 @@ fun TrainingScreen(
     val uiState by libraryViewModel.uiState
         .collectAsStateWithLifecycle()
 
-    LibraryScreen(
-        uiState = uiState,
+    val listState = rememberLazyListState()
 
-        onRetry =
-            libraryViewModel::retryLoading,
+    var selectedExerciseId by rememberSaveable {
 
-        onSearchChange =
-            libraryViewModel::onSearchChange,
+        mutableStateOf<String?>(null)
+    }
 
-        onCategoryChange =
-            libraryViewModel::onCategoryChange,
+    val selectedExercise = uiState.exercises
+        .firstOrNull { exercise ->
 
-        onEquipmentChange =
-            libraryViewModel::onEquipmentChange,
+            exercise.id == selectedExerciseId
+        }
 
-        onClearFilters =
-            libraryViewModel::clearFilters,
+    BackHandler(
+        enabled = selectedExercise != null
+    ) {
 
-        modifier = modifier
-    )
+        selectedExerciseId = null
+    }
+
+    if (selectedExercise != null) {
+
+        ExerciseDetailScreen(
+            exercise = selectedExercise,
+            onBack = {
+
+                selectedExerciseId = null
+            },
+            modifier = modifier
+        )
+
+    } else {
+
+        LibraryScreen(
+            uiState = uiState,
+
+            onRetry =
+                libraryViewModel::retryLoading,
+
+            onSearchChange =
+                libraryViewModel::onSearchChange,
+
+            onCategoryChange =
+                libraryViewModel::onCategoryChange,
+
+            onEquipmentChange =
+                libraryViewModel::onEquipmentChange,
+
+            onClearFilters =
+                libraryViewModel::clearFilters,
+
+            onExerciseClick = { exercise ->
+
+                selectedExerciseId = exercise.id
+            },
+
+            listState = listState,
+
+            modifier = modifier
+        )
+    }
 }
