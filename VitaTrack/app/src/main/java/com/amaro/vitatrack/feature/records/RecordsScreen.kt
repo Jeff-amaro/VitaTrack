@@ -34,6 +34,7 @@ import com.amaro.vitatrack.core.designsystem.components.VitaSectionHeader
 import com.amaro.vitatrack.core.designsystem.components.VitaTextField
 import com.amaro.vitatrack.domain.model.ActivityRecord
 import com.amaro.vitatrack.domain.model.ActivityType
+import com.amaro.vitatrack.feature.records.components.ActivityFilters
 import com.amaro.vitatrack.feature.records.components.DeleteActivityDialog
 
 @Composable
@@ -48,6 +49,9 @@ fun RecordsScreen(
     onDeleteRequest: (ActivityRecord) -> Unit,
     onDeleteConfirm: () -> Unit,
     onDeleteCancel: () -> Unit,
+    onSearchChange: (String) -> Unit,
+    onFilterChange: (ActivityType?) -> Unit,
+    onClearFilters: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -56,6 +60,14 @@ fun RecordsScreen(
     }
 
     val listState = rememberLazyListState()
+
+    val filteredActivities = remember(
+        uiState.activities,
+        uiState.searchQuery,
+        uiState.selectedFilter
+    ) {
+        uiState.filteredActivities
+    }
 
     LaunchedEffect(uiState.editingActivity?.id) {
 
@@ -242,6 +254,39 @@ fun RecordsScreen(
             }
         }
 
+        item {
+
+            ActivityFilters(
+                searchQuery = uiState.searchQuery,
+                selectedFilter = uiState.selectedFilter,
+                hasActiveFilters = uiState.hasActiveFilters,
+                onSearchChange = onSearchChange,
+                onFilterChange = onFilterChange,
+                onClearFilters = onClearFilters,
+                enabled = !uiState.isBusy &&
+                        uiState.activityToDelete == null
+            )
+        }
+
+        if (!uiState.isLoading &&
+            uiState.loadError == null &&
+            uiState.activities.isNotEmpty()
+        ) {
+
+            item {
+
+                Text(
+                    text = if (filteredActivities.size == 1) {
+                        "1 resultado"
+                    } else {
+                        "${filteredActivities.size} resultados"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         if (uiState.hasDraft && !uiState.isEditing) {
 
             item {
@@ -289,10 +334,36 @@ fun RecordsScreen(
                 }
             }
 
+            filteredActivities.isEmpty() -> {
+
+                item {
+
+                    VitaCard {
+
+                        Text(
+                            text = "No se encontraron actividades",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        Text(
+                            text = "Prueba con otro nombre o cambia el filtro seleccionado.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        VitaOutlinedButton(
+                            text = "Mostrar todas las actividades",
+                            enabled = !uiState.isBusy,
+                            onClick = onClearFilters
+                        )
+                    }
+                }
+            }
+
             else -> {
 
                 items(
-                    items = uiState.activities,
+                    items = filteredActivities,
                     key = { it.id }
                 ) { activity ->
 
@@ -353,29 +424,27 @@ fun RecordsScreen(
                                     }
                                 )
 
+                                val canDelete =
+                                    !uiState.isBusy &&
+                                            !uiState.isEditing &&
+                                            uiState.activityToDelete == null
+
                                 OutlinedButton(
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         onDeleteRequest(activity)
                                     },
-                                    enabled =
-                                        !uiState.isBusy &&
-                                                !uiState.isEditing &&
-                                                uiState.activityToDelete == null,
+                                    enabled = canDelete,
                                     shape = RoundedCornerShape(
                                         VitaDimensions.radiusLarge
                                     ),
                                     border = BorderStroke(
                                         1.dp,
                                         MaterialTheme.colorScheme.error.copy(
-                                            alpha = if (
-                                                uiState.isBusy ||
-                                                uiState.isEditing ||
-                                                uiState.activityToDelete != null
-                                            ) {
-                                                0.35f
-                                            } else {
+                                            alpha = if (canDelete) {
                                                 1f
+                                            } else {
+                                                0.35f
                                             }
                                         )
                                     )
@@ -383,14 +452,10 @@ fun RecordsScreen(
 
                                     Text(
                                         text = "Eliminar",
-                                        color = if (
-                                            uiState.isBusy ||
-                                            uiState.isEditing ||
-                                            uiState.activityToDelete != null
-                                        ) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        } else {
+                                        color = if (canDelete) {
                                             MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
                                         }
                                     )
                                 }

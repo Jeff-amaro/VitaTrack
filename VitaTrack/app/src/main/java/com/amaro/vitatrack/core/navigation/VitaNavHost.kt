@@ -68,7 +68,13 @@ fun VitaNavHost(
                 onDeleteConfirm =
                     recordsViewModel::confirmDelete,
                 onDeleteCancel =
-                    recordsViewModel::cancelDelete
+                    recordsViewModel::cancelDelete,
+                onSearchChange =
+                    recordsViewModel::onSearchQueryChange,
+                onFilterChange =
+                    recordsViewModel::onFilterChange,
+                onClearFilters =
+                    recordsViewModel::clearFilters
             )
         }
 

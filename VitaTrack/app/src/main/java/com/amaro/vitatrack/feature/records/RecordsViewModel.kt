@@ -55,6 +55,30 @@ class RecordsViewModel(
         }
     }
 
+    fun onSearchQueryChange(value: String) {
+
+        _uiState.update {
+            it.copy(searchQuery = value)
+        }
+    }
+
+    fun onFilterChange(value: ActivityType?) {
+
+        _uiState.update {
+            it.copy(selectedFilter = value)
+        }
+    }
+
+    fun clearFilters() {
+
+        _uiState.update {
+            it.copy(
+                searchQuery = "",
+                selectedFilter = null
+            )
+        }
+    }
+
     fun onTitleChange(value: String) {
 
         _uiState.update {
@@ -186,6 +210,8 @@ class RecordsViewModel(
                         type = ActivityType.OTHER,
                         notes = "",
                         saveError = null,
+                        searchQuery = "",
+                        selectedFilter = null,
                         successMessage = if (state.isEditing) {
                             "Actividad actualizada correctamente"
                         } else {

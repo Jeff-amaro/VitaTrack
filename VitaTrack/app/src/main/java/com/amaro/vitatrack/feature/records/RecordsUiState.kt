@@ -13,6 +13,10 @@ data class RecordsUiState(
 
     val notes: String = "",
 
+    val searchQuery: String = "",
+
+    val selectedFilter: ActivityType? = null,
+
     val editingActivity: ActivityRecord? = null,
 
     val activityToDelete: ActivityRecord? = null,
@@ -43,4 +47,30 @@ data class RecordsUiState(
 
     val isBusy: Boolean
         get() = isSaving || isDeleting
+
+    val hasActiveFilters: Boolean
+        get() = searchQuery.isNotEmpty() ||
+                selectedFilter != null
+
+    val filteredActivities: List<ActivityRecord>
+        get() {
+
+            val query = searchQuery.trim()
+
+            return activities.filter { activity ->
+
+                val matchesSearch =
+                    query.isEmpty() ||
+                            activity.title.contains(
+                                query,
+                                ignoreCase = true
+                            )
+
+                val matchesType =
+                    selectedFilter == null ||
+                            activity.type == selectedFilter
+
+                matchesSearch && matchesType
+            }
+        }
 }
