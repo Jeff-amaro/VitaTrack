@@ -8,6 +8,7 @@ import com.amaro.vitatrack.data.local.database.DatabaseMigrations
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.local.entity.RoutineEntity
 import com.amaro.vitatrack.data.local.entity.SessionEntity
+import com.amaro.vitatrack.data.local.entity.WellbeingEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -29,7 +30,7 @@ class RoutineMigrationTest {
         version: Int
     ) {
 
-        require(version == 1 || version == 2)
+        require(version in 1..3)
 
         val database =
             context.openOrCreateDatabase(
@@ -73,12 +74,9 @@ class RoutineMigrationTest {
             database.execSQL(
                 """
                 INSERT INTO activity_records (
-                    id,
-                    title,
-                    type,
+                    id, title, type,
                     recorded_at,
-                    duration_minutes,
-                    notes
+                    duration_minutes, notes
                 )
                 VALUES (
                     1,
@@ -91,7 +89,7 @@ class RoutineMigrationTest {
                 """.trimIndent()
             )
 
-            if (version == 2) {
+            if (version >= 2) {
 
                 database.execSQL(
                     """
@@ -130,7 +128,6 @@ class RoutineMigrationTest {
                     """
                     CREATE UNIQUE INDEX
                     index_routine_exercises_routine_id_position
-
                     ON routine_exercises(
                         routine_id,
                         position
@@ -141,11 +138,8 @@ class RoutineMigrationTest {
                 database.execSQL(
                     """
                     INSERT INTO exercise_routines (
-                        id,
-                        name,
-                        description,
-                        created_at,
-                        updated_at
+                        id, name, description,
+                        created_at, updated_at
                     )
                     VALUES (
                         1,
@@ -164,15 +158,99 @@ class RoutineMigrationTest {
                         exercise_id,
                         position
                     )
+                    VALUES
+                        (1, 'mobility_002', 0),
+                        (1, 'mobility_001', 1)
+                    """.trimIndent()
+                )
+            }
+
+            if (version >= 3) {
+
+                database.execSQL(
+                    """
+                    CREATE TABLE exercise_sessions (
+                        id INTEGER PRIMARY KEY
+                            AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        source_routine_id INTEGER,
+                        recorded_at INTEGER NOT NULL,
+                        duration_minutes INTEGER,
+                        notes TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+
+                database.execSQL(
+                    """
+                    CREATE INDEX
+                    index_exercise_sessions_recorded_at
+                    ON exercise_sessions(recorded_at)
+                    """.trimIndent()
+                )
+
+                database.execSQL(
+                    """
+                    CREATE TABLE session_exercises (
+                        session_id INTEGER NOT NULL,
+                        exercise_id TEXT NOT NULL,
+                        position INTEGER NOT NULL,
+
+                        PRIMARY KEY(
+                            session_id,
+                            exercise_id
+                        ),
+
+                        FOREIGN KEY(session_id)
+                            REFERENCES exercise_sessions(id)
+                            ON UPDATE NO ACTION
+                            ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+
+                database.execSQL(
+                    """
+                    CREATE UNIQUE INDEX
+                    index_session_exercises_session_id_position
+                    ON session_exercises(
+                        session_id,
+                        position
+                    )
+                    """.trimIndent()
+                )
+
+                database.execSQL(
+                    """
+                    INSERT INTO exercise_sessions (
+                        id,
+                        title,
+                        source_routine_id,
+                        recorded_at,
+                        duration_minutes,
+                        notes
+                    )
                     VALUES (
                         1,
-                        'mobility_002',
-                        0
-                    ), (
+                        'Sesion anterior',
                         1,
-                        'mobility_001',
-                        1
+                        2000,
+                        NULL,
+                        'Sesion de prueba'
                     )
+                    """.trimIndent()
+                )
+
+                database.execSQL(
+                    """
+                    INSERT INTO session_exercises (
+                        session_id,
+                        exercise_id,
+                        position
+                    )
+                    VALUES
+                        (1, 'mobility_002', 0),
+                        (1, 'mobility_001', 1)
                     """.trimIndent()
                 )
             }
@@ -196,24 +274,27 @@ class RoutineMigrationTest {
         )
             .addMigrations(
                 DatabaseMigrations.MIGRATION_1_2,
-                DatabaseMigrations.MIGRATION_2_3
+                DatabaseMigrations.MIGRATION_2_3,
+                DatabaseMigrations.MIGRATION_3_4
             )
             .build()
     }
 
-    @Test
-    fun migration_preservesActivitiesAndCreatesRoutines() {
+    private fun withMigratedDatabase(
+        version: Int,
+        action: suspend (VitaTrackDatabase) -> Unit
+    ) {
 
         runBlocking {
 
             val databaseName =
-                "migration_v1_${UUID.randomUUID()}.db"
+                "migration_v${version}_${UUID.randomUUID()}.db"
 
             try {
 
                 createLegacyDatabase(
                     databaseName,
-                    version = 1
+                    version
                 )
 
                 val database =
@@ -222,79 +303,7 @@ class RoutineMigrationTest {
                 try {
 
                     withTimeout(10000L) {
-
-                        val activity =
-                            database.activityDao()
-                                .observeById(1L)
-                                .first()
-
-                        assertEquals(
-                            "Registro anterior",
-                            activity?.title
-                        )
-
-                        assertEquals(
-                            "Prueba de migracion",
-                            activity?.notes
-                        )
-
-                        val routineDao =
-                            database.routineDao()
-
-                        val routineId =
-                            routineDao.insertWithExercises(
-                                routine = RoutineEntity(
-                                    name = "Rutina de prueba",
-                                    description = "Datos temporales",
-                                    createdAtMillis = 1000L,
-                                    updatedAtMillis = 1000L
-                                ),
-                                exerciseIds = listOf(
-                                    "mobility_002",
-                                    "mobility_001"
-                                )
-                            )
-
-                        val routine =
-                            routineDao
-                                .observeById(routineId)
-                                .first()
-
-                        assertEquals(
-                            "Rutina de prueba",
-                            routine?.routine?.name
-                        )
-
-                        assertEquals(
-                            listOf(
-                                "mobility_002",
-                                "mobility_001"
-                            ),
-                            routine?.orderedExerciseIds
-                        )
-
-                        routineDao.deleteById(
-                            routineId
-                        )
-
-                        assertNull(
-                            routineDao
-                                .observeById(routineId)
-                                .first()
-                        )
-
-                        assertNotNull(
-                            database.activityDao()
-                                .observeById(1L)
-                                .first()
-                        )
-
-                        assertTrue(
-                            database.sessionDao()
-                                .observeAll()
-                                .first()
-                                .isEmpty()
-                        )
+                        action(database)
                     }
 
                 } finally {
@@ -312,162 +321,358 @@ class RoutineMigrationTest {
     }
 
     @Test
+    fun migration_preservesActivitiesAndCreatesRoutines() {
+
+        withMigratedDatabase(1) { database ->
+
+            val activity =
+                database.activityDao()
+                    .observeById(1L)
+                    .first()
+
+            assertEquals(
+                "Registro anterior",
+                activity?.title
+            )
+
+            assertEquals(
+                "Prueba de migracion",
+                activity?.notes
+            )
+
+            val routineDao =
+                database.routineDao()
+
+            val routineId =
+                routineDao.insertWithExercises(
+                    routine = RoutineEntity(
+                        name = "Rutina de prueba",
+                        description = "Datos temporales",
+                        createdAtMillis = 1000L,
+                        updatedAtMillis = 1000L
+                    ),
+                    exerciseIds = listOf(
+                        "mobility_002",
+                        "mobility_001"
+                    )
+                )
+
+            val routine =
+                routineDao.observeById(routineId)
+                    .first()
+
+            assertEquals(
+                "Rutina de prueba",
+                routine?.routine?.name
+            )
+
+            assertEquals(
+                listOf(
+                    "mobility_002",
+                    "mobility_001"
+                ),
+                routine?.orderedExerciseIds
+            )
+
+            routineDao.deleteById(routineId)
+
+            assertNull(
+                routineDao.observeById(routineId)
+                    .first()
+            )
+
+            assertNotNull(
+                database.activityDao()
+                    .observeById(1L)
+                    .first()
+            )
+
+            assertTrue(
+                database.sessionDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty()
+            )
+
+            assertTrue(
+                database.wellbeingDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty()
+            )
+        }
+    }
+
+    @Test
     fun migration_preservesRoutinesAndCreatesSessions() {
 
-        runBlocking {
+        withMigratedDatabase(2) { database ->
 
-            val databaseName =
-                "migration_v2_${UUID.randomUUID()}.db"
+            val activity =
+                database.activityDao()
+                    .observeById(1L)
+                    .first()
 
-            try {
+            assertEquals(
+                "Registro anterior",
+                activity?.title
+            )
 
-                createLegacyDatabase(
-                    databaseName,
-                    version = 2
+            val routine =
+                database.routineDao()
+                    .observeById(1L)
+                    .first()
+
+            assertEquals(
+                "Rutina anterior",
+                routine?.routine?.name
+            )
+
+            assertEquals(
+                listOf(
+                    "mobility_002",
+                    "mobility_001"
+                ),
+                routine?.orderedExerciseIds
+            )
+
+            val sessionDao =
+                database.sessionDao()
+
+            val sessionId =
+                sessionDao.insertWithExercises(
+                    session = SessionEntity(
+                        title = "Sesión de prueba",
+                        sourceRoutineId = 1L,
+                        recordedAtMillis = 2000L,
+                        notes = "Registro temporal"
+                    ),
+                    exerciseIds = listOf(
+                        "mobility_002",
+                        "mobility_001"
+                    )
                 )
 
-                val database =
-                    openMigratedDatabase(databaseName)
+            assertTrue(sessionId > 0L)
 
-                try {
+            val session =
+                sessionDao.observeById(sessionId)
+                    .first()
 
-                    withTimeout(10000L) {
+            assertEquals(
+                "Sesión de prueba",
+                session?.session?.title
+            )
 
-                        val activity =
-                            database.activityDao()
-                                .observeById(1L)
-                                .first()
+            assertEquals(
+                listOf(
+                    "mobility_002",
+                    "mobility_001"
+                ),
+                session?.orderedExerciseIds
+            )
 
-                        assertEquals(
-                            "Registro anterior",
-                            activity?.title
-                        )
+            database.routineDao()
+                .deleteById(1L)
 
-                        val routine =
-                            database.routineDao()
-                                .observeById(1L)
-                                .first()
+            assertNull(
+                database.routineDao()
+                    .observeById(1L)
+                    .first()
+            )
 
-                        assertEquals(
-                            "Rutina anterior",
-                            routine?.routine?.name
-                        )
+            val preservedSession =
+                sessionDao.observeById(sessionId)
+                    .first()
 
-                        assertEquals(
-                            listOf(
-                                "mobility_002",
-                                "mobility_001"
-                            ),
-                            routine?.orderedExerciseIds
-                        )
+            assertEquals(
+                session,
+                preservedSession
+            )
 
-                        val sessionDao =
-                            database.sessionDao()
+            sessionDao.deleteById(sessionId)
 
-                        val sessionId =
-                            sessionDao.insertWithExercises(
-                                session = SessionEntity(
-                                    title = "Sesión de prueba",
-                                    sourceRoutineId = 1L,
-                                    recordedAtMillis = 2000L,
-                                    notes = "Registro temporal"
-                                ),
-                                exerciseIds = listOf(
-                                    "mobility_002",
-                                    "mobility_001"
-                                )
-                            )
+            assertNull(
+                sessionDao.observeById(sessionId)
+                    .first()
+            )
 
-                        assertTrue(
-                            sessionId > 0L
-                        )
+            database.openHelper
+                .readableDatabase
+                .query(
+                    """
+                    SELECT COUNT(*)
+                    FROM session_exercises
+                    WHERE session_id = ?
+                    """.trimIndent(),
+                    arrayOf<Any?>(sessionId)
+                ).use { cursor ->
 
-                        val session =
-                            sessionDao
-                                .observeById(sessionId)
-                                .first()
+                    assertTrue(cursor.moveToFirst())
 
-                        assertEquals(
-                            "Sesión de prueba",
-                            session?.session?.title
-                        )
-
-                        assertEquals(
-                            listOf(
-                                "mobility_002",
-                                "mobility_001"
-                            ),
-                            session?.orderedExerciseIds
-                        )
-
-                        database.routineDao()
-                            .deleteById(1L)
-
-                        assertNull(
-                            database.routineDao()
-                                .observeById(1L)
-                                .first()
-                        )
-
-                        val preservedSession =
-                            sessionDao
-                                .observeById(sessionId)
-                                .first()
-
-                        assertEquals(
-                            session,
-                            preservedSession
-                        )
-
-                        sessionDao.deleteById(
-                            sessionId
-                        )
-
-                        assertNull(
-                            sessionDao
-                                .observeById(sessionId)
-                                .first()
-                        )
-
-                        database.openHelper
-                            .readableDatabase
-                            .query(
-                                """
-                                SELECT COUNT(*)
-                                FROM session_exercises
-                                WHERE session_id = ?
-                                """.trimIndent(),
-                                arrayOf<Any?>(sessionId)
-                            ).use { cursor ->
-
-                                assertTrue(
-                                    cursor.moveToFirst()
-                                )
-
-                                assertEquals(
-                                    0,
-                                    cursor.getInt(0)
-                                )
-                            }
-
-                        assertNotNull(
-                            database.activityDao()
-                                .observeById(1L)
-                                .first()
-                        )
-                    }
-
-                } finally {
-
-                    database.close()
+                    assertEquals(
+                        0,
+                        cursor.getInt(0)
+                    )
                 }
 
-            } finally {
+            assertNotNull(
+                database.activityDao()
+                    .observeById(1L)
+                    .first()
+            )
 
-                context.deleteDatabase(
-                    databaseName
-                )
-            }
+            assertTrue(
+                database.wellbeingDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty()
+            )
+        }
+    }
+
+    @Test
+    fun migration_preservesSessionsAndCreatesWellbeing() {
+
+        withMigratedDatabase(3) { database ->
+
+            val activity =
+                database.activityDao()
+                    .observeById(1L)
+                    .first()
+
+            assertEquals(
+                "Registro anterior",
+                activity?.title
+            )
+
+            val routine =
+                database.routineDao()
+                    .observeById(1L)
+                    .first()
+
+            assertEquals(
+                "Rutina anterior",
+                routine?.routine?.name
+            )
+
+            assertEquals(
+                listOf(
+                    "mobility_002",
+                    "mobility_001"
+                ),
+                routine?.orderedExerciseIds
+            )
+
+            val session =
+                database.sessionDao()
+                    .observeById(1L)
+                    .first()
+
+            assertEquals(
+                "Sesion anterior",
+                session?.session?.title
+            )
+
+            assertEquals(
+                1L,
+                session?.session?.sourceRoutineId
+            )
+
+            assertEquals(
+                2000L,
+                session?.session?.recordedAtMillis
+            )
+
+            assertEquals(
+                "Sesion de prueba",
+                session?.session?.notes
+            )
+
+            assertEquals(
+                listOf(
+                    "mobility_002",
+                    "mobility_001"
+                ),
+                session?.orderedExerciseIds
+            )
+
+            val wellbeingDao =
+                database.wellbeingDao()
+
+            assertTrue(
+                wellbeingDao.observeAll()
+                    .first()
+                    .isEmpty()
+            )
+
+            val record = WellbeingEntity(
+                mood = "CALM",
+                restQuality = null,
+                notes = "Registro temporal",
+                recordedAtMillis = 3000L
+            )
+
+            val recordId =
+                wellbeingDao.insert(record)
+
+            assertTrue(recordId > 0L)
+
+            val saved =
+                wellbeingDao.observeById(recordId)
+                    .first()
+
+            assertEquals(
+                record.copy(id = recordId),
+                saved
+            )
+
+            val updated = record.copy(
+                id = recordId,
+                notes = "Observación corregida"
+            )
+
+            assertEquals(
+                1,
+                wellbeingDao.update(updated)
+            )
+
+            assertEquals(
+                updated,
+                wellbeingDao.observeById(recordId)
+                    .first()
+            )
+
+            assertEquals(
+                1,
+                wellbeingDao.deleteById(recordId)
+            )
+
+            assertNull(
+                wellbeingDao.observeById(recordId)
+                    .first()
+            )
+
+            assertEquals(
+                activity,
+                database.activityDao()
+                    .observeById(1L)
+                    .first()
+            )
+
+            assertEquals(
+                routine,
+                database.routineDao()
+                    .observeById(1L)
+                    .first()
+            )
+
+            assertEquals(
+                session,
+                database.sessionDao()
+                    .observeById(1L)
+                    .first()
+            )
         }
     }
 }

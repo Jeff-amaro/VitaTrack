@@ -1,53 +1,58 @@
-package com.amaro.vitatrack.domain.model
+package com.amaro.vitatrack.domain.validation
 
-import com.amaro.vitatrack.domain.validation.WellbeingValidator
+import com.amaro.vitatrack.domain.model.MoodType
+import com.amaro.vitatrack.domain.model.RestQuality
 
-data class WellbeingRecord(
+object WellbeingValidator {
 
-    val id: Long = 0L,
+    const val MAX_NOTES_LENGTH = 500
 
-    val mood: MoodType? = null,
-
-    val restQuality: RestQuality? = null,
-
-    val notes: String = "",
-
-    val recordedAtMillis: Long =
-        System.currentTimeMillis()
-
-) {
-
-    init {
-
-        require(id >= 0L) {
-
-            "El identificador del registro no es válido"
-        }
-
-        require(
-            WellbeingValidator.isValid(
-
-                mood = mood,
-
-                restQuality = restQuality,
-
-                notes = notes,
-
-                recordedAtMillis =
-                    recordedAtMillis
-            )
-        ) {
-
-            "La información del registro no es válida"
+    fun validateNotes(notes: String): String? {
+        return if (notes.length > MAX_NOTES_LENGTH) {
+            "Las observaciones no pueden superar los 500 caracteres"
+        } else {
+            null
         }
     }
 
-    val hasMood: Boolean
-        get() = mood != null
+    fun validateContent(
+        mood: MoodType?,
+        restQuality: RestQuality?,
+        notes: String
+    ): String? {
+        return if (
+            mood == null &&
+            restQuality == null &&
+            notes.isBlank()
+        ) {
+            "Agrega al menos un dato al registro"
+        } else {
+            null
+        }
+    }
 
-    val hasRestQuality: Boolean
-        get() = restQuality != null
+    fun validateDate(
+        recordedAtMillis: Long
+    ): String? {
+        return if (recordedAtMillis <= 0L) {
+            "La fecha del registro no es válida"
+        } else {
+            null
+        }
+    }
 
-    val hasNotes: Boolean
-        get() = notes.isNotBlank()
+    fun isValid(
+        mood: MoodType?,
+        restQuality: RestQuality?,
+        notes: String,
+        recordedAtMillis: Long
+    ): Boolean {
+        return validateNotes(notes) == null &&
+                validateContent(
+                    mood,
+                    restQuality,
+                    notes
+                ) == null &&
+                validateDate(recordedAtMillis) == null
+    }
 }

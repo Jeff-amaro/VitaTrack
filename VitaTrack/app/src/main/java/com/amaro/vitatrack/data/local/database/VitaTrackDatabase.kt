@@ -7,11 +7,13 @@ import androidx.room.RoomDatabase
 import com.amaro.vitatrack.data.local.dao.ActivityDao
 import com.amaro.vitatrack.data.local.dao.RoutineDao
 import com.amaro.vitatrack.data.local.dao.SessionDao
+import com.amaro.vitatrack.data.local.dao.WellbeingDao
 import com.amaro.vitatrack.data.local.entity.ActivityEntity
 import com.amaro.vitatrack.data.local.entity.RoutineEntity
 import com.amaro.vitatrack.data.local.entity.RoutineExerciseEntity
 import com.amaro.vitatrack.data.local.entity.SessionEntity
 import com.amaro.vitatrack.data.local.entity.SessionExerciseEntity
+import com.amaro.vitatrack.data.local.entity.WellbeingEntity
 
 @Database(
     entities = [
@@ -19,9 +21,10 @@ import com.amaro.vitatrack.data.local.entity.SessionExerciseEntity
         RoutineEntity::class,
         RoutineExerciseEntity::class,
         SessionEntity::class,
-        SessionExerciseEntity::class
+        SessionExerciseEntity::class,
+        WellbeingEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class VitaTrackDatabase :
@@ -35,6 +38,9 @@ abstract class VitaTrackDatabase :
 
     abstract fun sessionDao():
             SessionDao
+
+    abstract fun wellbeingDao():
+            WellbeingDao
 
     companion object {
 
@@ -58,7 +64,8 @@ abstract class VitaTrackDatabase :
                 )
                     .addMigrations(
                         DatabaseMigrations.MIGRATION_1_2,
-                        DatabaseMigrations.MIGRATION_2_3
+                        DatabaseMigrations.MIGRATION_2_3,
+                        DatabaseMigrations.MIGRATION_3_4
                     )
                     .build()
                     .also { database ->
