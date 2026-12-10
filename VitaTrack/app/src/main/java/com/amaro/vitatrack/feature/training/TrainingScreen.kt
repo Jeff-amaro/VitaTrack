@@ -1,6 +1,8 @@
 package com.amaro.vitatrack.feature.training
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,12 +27,15 @@ import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.local.preferences.FavoriteExercisePreferences
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.data.repository.RoutineRepositoryImpl
+import com.amaro.vitatrack.data.repository.SessionRepositoryImpl
 import com.amaro.vitatrack.feature.library.ExerciseDetailScreen
 import com.amaro.vitatrack.feature.library.LibraryScreen
 import com.amaro.vitatrack.feature.library.LibraryViewModel
 import com.amaro.vitatrack.feature.routines.RoutineFormScreen
 import com.amaro.vitatrack.feature.routines.RoutineScreen
 import com.amaro.vitatrack.feature.routines.RoutineViewModel
+import com.amaro.vitatrack.feature.sessions.SessionScreen
+import com.amaro.vitatrack.feature.sessions.SessionViewModel
 
 @Composable
 fun TrainingScreen(
@@ -40,8 +45,30 @@ fun TrainingScreen(
     val context =
         LocalContext.current.applicationContext
 
+    val database = remember(context) {
+
+        VitaTrackDatabase.getInstance(context)
+    }
+
     val exerciseRepository = remember {
+
         ExerciseRepositoryImpl()
+    }
+
+    val routineRepository = remember(database) {
+
+        RoutineRepositoryImpl(
+            routineDao = database.routineDao(),
+            exerciseRepository = exerciseRepository
+        )
+    }
+
+    val sessionRepository = remember(database) {
+
+        SessionRepositoryImpl(
+            sessionDao = database.sessionDao(),
+            exerciseRepository = exerciseRepository
+        )
     }
 
     val libraryFactory = remember(context) {
@@ -53,18 +80,18 @@ fun TrainingScreen(
         )
     }
 
-    val routineFactory = remember(context) {
-
-        val database =
-            VitaTrackDatabase.getInstance(context)
-
-        val routineRepository =
-            RoutineRepositoryImpl(
-                routineDao = database.routineDao(),
-                exerciseRepository = exerciseRepository
-            )
+    val routineFactory = remember(routineRepository) {
 
         RoutineViewModel.factory(
+            routineRepository = routineRepository,
+            exerciseRepository = exerciseRepository
+        )
+    }
+
+    val sessionFactory = remember(sessionRepository) {
+
+        SessionViewModel.factory(
+            sessionRepository = sessionRepository,
             routineRepository = routineRepository,
             exerciseRepository = exerciseRepository
         )
@@ -76,10 +103,16 @@ fun TrainingScreen(
     val routineViewModel: RoutineViewModel =
         viewModel(factory = routineFactory)
 
+    val sessionViewModel: SessionViewModel =
+        viewModel(factory = sessionFactory)
+
     val libraryState by libraryViewModel.uiState
         .collectAsStateWithLifecycle()
 
     val routineState by routineViewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    val sessionState by sessionViewModel.uiState
         .collectAsStateWithLifecycle()
 
     val libraryListState =
@@ -88,25 +121,34 @@ fun TrainingScreen(
     val routineListState =
         rememberLazyListState()
 
-    var showRoutines by rememberSaveable {
-        mutableStateOf(false)
+    var selectedSection by rememberSaveable {
+
+        mutableStateOf("library")
     }
 
     var selectedExerciseId by rememberSaveable {
+
         mutableStateOf<String?>(null)
     }
 
     val selectedExercise =
         libraryState.exercises.firstOrNull {
+
             it.id == selectedExerciseId
         }
+
+    val navigationEnabled =
+        !routineState.isBusy &&
+                routineState.routineToDelete == null &&
+                !sessionState.isSaving
 
     BackHandler(
         enabled =
             !routineState.isFormOpen &&
+                    !sessionState.isFormOpen &&
                     (
                             selectedExercise != null ||
-                                    showRoutines
+                                    selectedSection == "routines"
                             )
     ) {
 
@@ -115,15 +157,18 @@ fun TrainingScreen(
             routineState.isDeleting -> Unit
 
             routineState.routineToDelete != null -> {
+
                 routineViewModel.cancelDelete()
             }
 
             selectedExercise != null -> {
+
                 selectedExerciseId = null
             }
 
             else -> {
-                showRoutines = false
+
+                selectedSection = "library"
             }
         }
     }
@@ -140,13 +185,10 @@ fun TrainingScreen(
                     routineViewModel::onDescriptionChange,
                 onExerciseToggle =
                     routineViewModel::toggleExercise,
-
                 onMoveExerciseUp =
                     routineViewModel::moveExerciseUp,
-
                 onMoveExerciseDown =
                     routineViewModel::moveExerciseDown,
-
                 onClearExercises =
                     routineViewModel::clearSelectedExercises,
                 onRetryCatalog =
@@ -161,12 +203,24 @@ fun TrainingScreen(
             )
         }
 
+        sessionState.isFormOpen -> {
+
+            SessionScreen(
+                viewModel = sessionViewModel,
+                onBackToLibrary = {
+                    selectedSection = "library"
+                },
+                modifier = modifier
+            )
+        }
+
         selectedExercise != null -> {
 
             ExerciseDetailScreen(
                 exercise = selectedExercise,
                 uiState = libraryState,
                 onFavoriteClick = {
+
                     libraryViewModel.toggleFavorite(
                         selectedExercise.id
                     )
@@ -189,6 +243,9 @@ fun TrainingScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(
+                            rememberScrollState()
+                        )
                         .padding(
                             horizontal =
                                 VitaDimensions.screenPadding,
@@ -197,17 +254,16 @@ fun TrainingScreen(
                         ),
                     horizontalArrangement =
                         Arrangement.spacedBy(
-                            VitaDimensions.spaceMedium
+                            VitaDimensions.spaceSmall
                         )
                 ) {
 
                     FilterChip(
-                        selected = !showRoutines,
-                        enabled =
-                            !routineState.isBusy &&
-                                    routineState.routineToDelete == null,
+                        selected =
+                            selectedSection == "library",
+                        enabled = navigationEnabled,
                         onClick = {
-                            showRoutines = false
+                            selectedSection = "library"
                         },
                         label = {
                             Text("Biblioteca")
@@ -215,69 +271,97 @@ fun TrainingScreen(
                     )
 
                     FilterChip(
-                        selected = showRoutines,
-                        enabled =
-                            !routineState.isBusy &&
-                                    routineState.routineToDelete == null,
+                        selected =
+                            selectedSection == "routines",
+                        enabled = navigationEnabled,
                         onClick = {
-                            showRoutines = true
+                            selectedSection = "routines"
                         },
                         label = {
                             Text("Mis rutinas")
                         }
                     )
+
+                    FilterChip(
+                        selected =
+                            selectedSection == "sessions",
+                        enabled = navigationEnabled,
+                        onClick = {
+                            selectedSection = "sessions"
+                        },
+                        label = {
+                            Text("Sesiones")
+                        }
+                    )
                 }
 
-                if (showRoutines) {
+                when (selectedSection) {
 
-                    RoutineScreen(
-                        uiState = routineState,
-                        onRetry =
-                            routineViewModel::retryLoading,
-                        onRetryCatalog =
-                            routineViewModel::retryCatalog,
-                        onClearSuccessMessage =
-                            routineViewModel::clearSuccessMessage,
-                        onCreate =
-                            routineViewModel::startCreating,
-                        onEdit =
-                            routineViewModel::startEditing,
-                        onDeleteRequest =
-                            routineViewModel::requestDelete,
-                        onDeleteConfirm =
-                            routineViewModel::confirmDelete,
-                        onDeleteCancel =
-                            routineViewModel::cancelDelete,
-                        listState = routineListState,
-                        modifier = Modifier.weight(1f)
-                    )
+                    "routines" -> {
 
-                } else {
+                        RoutineScreen(
+                            uiState = routineState,
+                            onRetry =
+                                routineViewModel::retryLoading,
+                            onRetryCatalog =
+                                routineViewModel::retryCatalog,
+                            onClearSuccessMessage =
+                                routineViewModel::clearSuccessMessage,
+                            onCreate =
+                                routineViewModel::startCreating,
+                            onEdit =
+                                routineViewModel::startEditing,
+                            onDeleteRequest =
+                                routineViewModel::requestDelete,
+                            onDeleteConfirm =
+                                routineViewModel::confirmDelete,
+                            onDeleteCancel =
+                                routineViewModel::cancelDelete,
+                            listState = routineListState,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
-                    LibraryScreen(
-                        uiState = libraryState,
-                        onRetry =
-                            libraryViewModel::retryLoading,
-                        onSearchChange =
-                            libraryViewModel::onSearchChange,
-                        onCategoryChange =
-                            libraryViewModel::onCategoryChange,
-                        onEquipmentChange =
-                            libraryViewModel::onEquipmentChange,
-                        onClearFilters =
-                            libraryViewModel::clearFilters,
-                        onFavoriteClick =
-                            libraryViewModel::toggleFavorite,
-                        onFavoritesFilterChange =
-                            libraryViewModel::onFavoritesFilterChange,
-                        onRetryFavorites =
-                            libraryViewModel::retryFavorites,
-                        onExerciseClick = { exercise ->
-                            selectedExerciseId = exercise.id
-                        },
-                        listState = libraryListState,
-                        modifier = Modifier.weight(1f)
-                    )
+                    "sessions" -> {
+
+                        SessionScreen(
+                            viewModel = sessionViewModel,
+                            onBackToLibrary = {
+                                selectedSection = "library"
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    else -> {
+
+                        LibraryScreen(
+                            uiState = libraryState,
+                            onRetry =
+                                libraryViewModel::retryLoading,
+                            onSearchChange =
+                                libraryViewModel::onSearchChange,
+                            onCategoryChange =
+                                libraryViewModel::onCategoryChange,
+                            onEquipmentChange =
+                                libraryViewModel::onEquipmentChange,
+                            onClearFilters =
+                                libraryViewModel::clearFilters,
+                            onFavoriteClick =
+                                libraryViewModel::toggleFavorite,
+                            onFavoritesFilterChange =
+                                libraryViewModel::onFavoritesFilterChange,
+                            onRetryFavorites =
+                                libraryViewModel::retryFavorites,
+                            onExerciseClick = { exercise ->
+
+                                selectedExerciseId =
+                                    exercise.id
+                            },
+                            listState = libraryListState,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
