@@ -1,22 +1,18 @@
 package com.amaro.vitatrack.feature.records
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaButton
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
@@ -35,6 +31,7 @@ import com.amaro.vitatrack.core.designsystem.components.VitaTextField
 import com.amaro.vitatrack.domain.model.ActivityRecord
 import com.amaro.vitatrack.domain.model.ActivityType
 import com.amaro.vitatrack.feature.records.components.ActivityFilters
+import com.amaro.vitatrack.feature.records.components.ActivityRecordCard
 import com.amaro.vitatrack.feature.records.components.DeleteActivityDialog
 
 @Composable
@@ -100,19 +97,25 @@ fun RecordsScreen(
 
         item {
 
-            Text(
-                text = "Mis registros",
-                style = MaterialTheme.typography.headlineLarge
-            )
-        }
+            Column(
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        VitaDimensions.spaceExtraSmall
+                    )
+            ) {
 
-        item {
+                Text(
+                    text = "Mis registros",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
-            Text(
-                text = "Bienestar personal",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                Text(
+                    text = "Bienestar personal",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         item {
@@ -163,7 +166,8 @@ fun RecordsScreen(
                         )
 
                         DropdownMenu(
-                            expanded = menuExpanded,
+                            expanded =
+                                menuExpanded && !uiState.isBusy,
                             onDismissRequest = {
                                 menuExpanded = false
                             }
@@ -223,10 +227,10 @@ fun RecordsScreen(
                         )
                     }
 
-                    uiState.saveError?.let {
+                    uiState.saveError?.let { error ->
 
                         Text(
-                            text = it,
+                            text = error,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -263,8 +267,9 @@ fun RecordsScreen(
                 onSearchChange = onSearchChange,
                 onFilterChange = onFilterChange,
                 onClearFilters = onClearFilters,
-                enabled = !uiState.isBusy &&
-                        uiState.activityToDelete == null
+                enabled =
+                    !uiState.isBusy &&
+                            uiState.activityToDelete == null
             )
         }
 
@@ -281,7 +286,7 @@ fun RecordsScreen(
                     } else {
                         "${filteredActivities.size} resultados"
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -304,68 +309,19 @@ fun RecordsScreen(
             uiState.isLoading -> {
 
                 item {
-                    CircularProgressIndicator()
+
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
             }
 
             uiState.loadError != null -> {
 
                 item {
-
-                    Text(
-                        text = uiState.loadError,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
-            uiState.activities.isEmpty() -> {
-
-                item {
-
-                    VitaCard {
-
-                        Text(
-                            text = "Todavía no tienes actividades registradas",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            filteredActivities.isEmpty() -> {
-
-                item {
-
-                    VitaCard {
-
-                        Text(
-                            text = "No se encontraron actividades",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-
-                        Text(
-                            text = "Prueba con otro nombre o cambia el filtro seleccionado.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        VitaOutlinedButton(
-                            text = "Mostrar todas las actividades",
-                            enabled = !uiState.isBusy,
-                            onClick = onClearFilters
-                        )
-                    }
-                }
-            }
-
-            else -> {
-
-                items(
-                    items = filteredActivities,
-                    key = { it.id }
-                ) { activity ->
 
                     VitaCard {
 
@@ -377,91 +333,117 @@ fun RecordsScreen(
                         ) {
 
                             Text(
-                                text = activity.title,
+                                text = "No pudimos cargar el historial",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+
+                            Text(
+                                text = uiState.loadError,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            uiState.activities.isEmpty() -> {
+
+                item {
+
+                    VitaCard {
+
+                        Column(
+                            verticalArrangement =
+                                Arrangement.spacedBy(
+                                    VitaDimensions.spaceSmall
+                                )
+                        ) {
+
+                            Text(
+                                text = "Todavía no tienes actividades registradas",
                                 style = MaterialTheme.typography.titleMedium
                             )
 
                             Text(
-                                text = activity.type.label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                text = "Cuando guardes una actividad, aparecerá en este espacio.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-
-                            if (activity.notes.isNotBlank()) {
-
-                                Text(
-                                    text = activity.notes,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement =
-                                    Arrangement.spacedBy(
-                                        VitaDimensions.spaceSmall
-                                    )
-                            ) {
-
-                                VitaOutlinedButton(
-                                    text = if (
-                                        uiState.editingActivity?.id ==
-                                        activity.id
-                                    ) {
-                                        "Editando..."
-                                    } else {
-                                        "Editar"
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    enabled =
-                                        !uiState.isBusy &&
-                                                !uiState.isEditing &&
-                                                !uiState.hasDraft &&
-                                                uiState.activityToDelete == null,
-                                    onClick = {
-                                        onEdit(activity)
-                                    }
-                                )
-
-                                val canDelete =
-                                    !uiState.isBusy &&
-                                            !uiState.isEditing &&
-                                            uiState.activityToDelete == null
-
-                                OutlinedButton(
-                                    modifier = Modifier.weight(1f),
-                                    onClick = {
-                                        onDeleteRequest(activity)
-                                    },
-                                    enabled = canDelete,
-                                    shape = RoundedCornerShape(
-                                        VitaDimensions.radiusLarge
-                                    ),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.error.copy(
-                                            alpha = if (canDelete) {
-                                                1f
-                                            } else {
-                                                0.35f
-                                            }
-                                        )
-                                    )
-                                ) {
-
-                                    Text(
-                                        text = "Eliminar",
-                                        color = if (canDelete) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
-                                    )
-                                }
-                            }
                         }
                     }
+                }
+            }
+
+            filteredActivities.isEmpty() -> {
+
+                item {
+
+                    VitaCard {
+
+                        Column(
+                            verticalArrangement =
+                                Arrangement.spacedBy(
+                                    VitaDimensions.spaceMedium
+                                )
+                        ) {
+
+                            Text(
+                                text = "No se encontraron actividades",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text(
+                                text = "Prueba con otro nombre o cambia el filtro seleccionado.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            VitaOutlinedButton(
+                                text = "Mostrar todas las actividades",
+                                enabled = !uiState.isBusy,
+                                onClick = onClearFilters
+                            )
+                        }
+                    }
+                }
+            }
+
+            else -> {
+
+                items(
+                    items = filteredActivities,
+                    key = { it.id }
+                ) { activity ->
+
+                    ActivityRecordCard(
+
+                        activity = activity,
+
+                        isEditing =
+                            uiState.editingActivity?.id ==
+                                    activity.id,
+
+                        canEdit =
+                            !uiState.isBusy &&
+                                    !uiState.isEditing &&
+                                    !uiState.hasDraft &&
+                                    uiState.activityToDelete == null,
+
+                        canDelete =
+                            !uiState.isBusy &&
+                                    !uiState.isEditing &&
+                                    uiState.activityToDelete == null,
+
+                        onEdit = {
+                            onEdit(activity)
+                        },
+
+                        onDelete = {
+                            onDeleteRequest(activity)
+                        }
+                    )
                 }
             }
         }
