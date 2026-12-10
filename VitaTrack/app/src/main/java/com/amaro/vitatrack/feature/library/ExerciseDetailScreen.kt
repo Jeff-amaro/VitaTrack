@@ -2,21 +2,28 @@ package com.amaro.vitatrack.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.domain.model.Exercise
+import com.amaro.vitatrack.feature.library.components.ExerciseCategoryIcon
 
 @Composable
 fun ExerciseDetailScreen(
@@ -46,101 +53,161 @@ fun ExerciseDetailScreen(
             )
     ) {
 
-        VitaOutlinedButton(
-            text = "Volver a la biblioteca",
+        TextButton(
             onClick = onBack
-        )
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color =
-                MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(
-                VitaDimensions.radiusExtraLarge
-            )
         ) {
 
+            Text(
+                text = "← Volver a la biblioteca",
+                style =
+                    MaterialTheme.typography.labelLarge
+            )
+        }
+
+        VitaCard {
+
             Column(
-                modifier = Modifier.padding(
-                    VitaDimensions.spaceExtraLarge
-                ),
                 verticalArrangement =
                     Arrangement.spacedBy(
-                        VitaDimensions.spaceSmall
+                        VitaDimensions.spaceLarge
                     )
             ) {
 
-                Text(
-                    text = "Ficha de ejercicio",
-                    style =
-                        MaterialTheme.typography.labelLarge,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(
+                            VitaDimensions.spaceLarge
+                        ),
+                    verticalAlignment =
+                        Alignment.CenterVertically
+                ) {
+
+                    ExerciseCategoryIcon(
+                        category = exercise.category,
+                        modifier = Modifier.size(72.dp)
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement =
+                            Arrangement.spacedBy(
+                                VitaDimensions.spaceExtraSmall
+                            )
+                    ) {
+
+                        Text(
+                            text = "Ficha de ejercicio",
+                            style =
+                                MaterialTheme.typography.labelMedium,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Text(
+                            text = exercise.name,
+                            style =
+                                MaterialTheme.typography.headlineSmall,
+                            color =
+                                MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Text(
+                            text = exercise.category.label,
+                            style =
+                                MaterialTheme.typography.labelLarge,
+                            color =
+                                MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                HorizontalDivider(
                     color =
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                        MaterialTheme.colorScheme.outlineVariant
                 )
 
-                Text(
-                    text = exercise.name,
-                    style =
-                        MaterialTheme.typography.headlineMedium,
-                    color =
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                VitaOutlinedButton(
+                    text = if (isFavorite) {
 
-                Text(
-                    text = exercise.category.label,
-                    style =
-                        MaterialTheme.typography.bodyMedium,
-                    color =
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                        "♥ Quitar de favoritos"
+
+                    } else {
+
+                        "♡ Guardar en favoritos"
+                    },
+                    enabled =
+                        uiState.canUpdateFavorites,
+                    onClick = onFavoriteClick
                 )
             }
         }
 
-        VitaOutlinedButton(
-            text = if (isFavorite) {
+        if (uiState.favoritesLoading ||
+            uiState.favoritesReadError != null ||
+            uiState.favoriteSaveError != null
+        ) {
 
-                "♥ Quitar de favoritos"
+            FavoriteStatus(
+                uiState = uiState,
+                onRetry = onRetryFavorites
+            )
+        }
 
-            } else {
+        VitaCard {
 
-                "♡ Guardar en favoritos"
-            },
-            enabled = uiState.canUpdateFavorites,
-            onClick = onFavoriteClick
-        )
+            InformationSection(
+                title = "Descripción",
+                content = exercise.description
+            )
+        }
 
-        FavoriteStatus(
-            uiState = uiState,
-            onRetry = onRetryFavorites
-        )
+        VitaCard {
 
-        ExerciseInformationCard(
-            title = "Descripción",
-            content = exercise.description
-        )
-
-        ExerciseInformationCard(
-            title = "Materiales",
-            content = exercise.equipmentLabel
-        )
-
-        ExerciseInformationCard(
-            title = "Regiones relacionadas",
-            content = if (
-                exercise.bodyRegions.isEmpty()
+            Column(
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        VitaDimensions.spaceLarge
+                    )
             ) {
 
-                "Información no disponible"
+                Text(
+                    text = "Información del ejercicio",
+                    style =
+                        MaterialTheme.typography.titleLarge,
+                    color =
+                        MaterialTheme.colorScheme.onSurface
+                )
 
-            } else {
+                InformationSection(
+                    title = "Materiales",
+                    content = exercise.equipmentLabel
+                )
 
-                exercise.bodyRegions.joinToString(
-                    separator = " · "
-                ) {
-                    it.label
-                }
+                HorizontalDivider(
+                    color =
+                        MaterialTheme.colorScheme.outlineVariant
+                )
+
+                InformationSection(
+                    title = "Regiones relacionadas",
+                    content = if (
+                        exercise.bodyRegions.isEmpty()
+                    ) {
+
+                        "Información no disponible"
+
+                    } else {
+
+                        exercise.bodyRegions.joinToString(
+                            separator = " · "
+                        ) {
+                            it.label
+                        }
+                    }
+                )
             }
-        )
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -162,7 +229,7 @@ fun ExerciseDetailScreen(
             ) {
 
                 Text(
-                    text = "Seguridad",
+                    text = "Seguridad y bienestar",
                     style =
                         MaterialTheme.typography.titleMedium,
                     color =
@@ -171,6 +238,7 @@ fun ExerciseDetailScreen(
 
                 Text(
                     text = exercise.safetyNote.ifBlank {
+
                         "Respeta tus límites y evita continuar si aparece dolor."
                     },
                     style =
@@ -192,35 +260,32 @@ fun ExerciseDetailScreen(
 }
 
 @Composable
-private fun ExerciseInformationCard(
+private fun InformationSection(
     title: String,
     content: String
 ) {
 
-    VitaCard {
-
-        Column(
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceSmall
-                )
-        ) {
-
-            Text(
-                text = title,
-                style =
-                    MaterialTheme.typography.titleMedium,
-                color =
-                    MaterialTheme.colorScheme.onSurface
+    Column(
+        verticalArrangement =
+            Arrangement.spacedBy(
+                VitaDimensions.spaceSmall
             )
+    ) {
 
-            Text(
-                text = content,
-                style =
-                    MaterialTheme.typography.bodyMedium,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            text = title,
+            style =
+                MaterialTheme.typography.titleMedium,
+            color =
+                MaterialTheme.colorScheme.onSurface
+        )
+
+        Text(
+            text = content,
+            style =
+                MaterialTheme.typography.bodyMedium,
+            color =
+                MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
