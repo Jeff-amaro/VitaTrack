@@ -1,18 +1,22 @@
 package com.amaro.vitatrack.feature.records
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaButton
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
@@ -29,6 +34,7 @@ import com.amaro.vitatrack.core.designsystem.components.VitaSectionHeader
 import com.amaro.vitatrack.core.designsystem.components.VitaTextField
 import com.amaro.vitatrack.domain.model.ActivityRecord
 import com.amaro.vitatrack.domain.model.ActivityType
+import com.amaro.vitatrack.feature.records.components.DeleteActivityDialog
 
 @Composable
 fun RecordsScreen(
@@ -39,6 +45,9 @@ fun RecordsScreen(
     onSave: () -> Unit,
     onEdit: (ActivityRecord) -> Unit,
     onCancelForm: () -> Unit,
+    onDeleteRequest: (ActivityRecord) -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -53,6 +62,17 @@ fun RecordsScreen(
         if (uiState.isEditing) {
             listState.animateScrollToItem(0)
         }
+    }
+
+    uiState.activityToDelete?.let { activity ->
+
+        DeleteActivityDialog(
+            activity = activity,
+            isDeleting = uiState.isDeleting,
+            errorMessage = uiState.deleteError,
+            onConfirm = onDeleteConfirm,
+            onDismiss = onDeleteCancel
+        )
     }
 
     LazyColumn(
@@ -110,7 +130,7 @@ fun RecordsScreen(
                         onValueChange = onTitleChange,
                         label = "Nombre de la actividad",
                         placeholder = "Ej. Caminata",
-                        enabled = !uiState.isSaving
+                        enabled = !uiState.isBusy
                     )
 
                     Text(
@@ -124,7 +144,7 @@ fun RecordsScreen(
 
                         VitaOutlinedButton(
                             text = uiState.type.label,
-                            enabled = !uiState.isSaving,
+                            enabled = !uiState.isBusy,
                             onClick = {
                                 menuExpanded = true
                             }
@@ -157,11 +177,12 @@ fun RecordsScreen(
                         onValueChange = onNotesChange,
                         label = "Observaciones (opcional)",
                         singleLine = false,
-                        enabled = !uiState.isSaving
+                        enabled = !uiState.isBusy
                     )
 
                     VitaButton(
                         text = when {
+
                             uiState.isSaving ->
                                 "Guardando..."
 
@@ -172,7 +193,7 @@ fun RecordsScreen(
                                 "Guardar actividad"
                         },
                         enabled =
-                            !uiState.isSaving &&
+                            !uiState.isBusy &&
                                     uiState.title.isNotBlank(),
                         onClick = onSave
                     )
@@ -185,7 +206,7 @@ fun RecordsScreen(
                             } else {
                                 "Limpiar formulario"
                             },
-                            enabled = !uiState.isSaving,
+                            enabled = !uiState.isBusy,
                             onClick = onCancelForm
                         )
                     }
@@ -198,15 +219,6 @@ fun RecordsScreen(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-
-                    uiState.successMessage?.let {
-
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.secondary,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
                 }
             }
         }
@@ -216,6 +228,18 @@ fun RecordsScreen(
             VitaSectionHeader(
                 title = "Historial de actividades"
             )
+        }
+
+        uiState.successMessage?.let { message ->
+
+            item {
+
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.secondary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
 
         if (uiState.hasDraft && !uiState.isEditing) {
@@ -301,23 +325,76 @@ fun RecordsScreen(
                                 )
                             }
 
-                            VitaOutlinedButton(
-                                text = if (
-                                    uiState.editingActivity?.id ==
-                                    activity.id
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(
+                                        VitaDimensions.spaceSmall
+                                    )
+                            ) {
+
+                                VitaOutlinedButton(
+                                    text = if (
+                                        uiState.editingActivity?.id ==
+                                        activity.id
+                                    ) {
+                                        "Editando..."
+                                    } else {
+                                        "Editar"
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    enabled =
+                                        !uiState.isBusy &&
+                                                !uiState.isEditing &&
+                                                !uiState.hasDraft &&
+                                                uiState.activityToDelete == null,
+                                    onClick = {
+                                        onEdit(activity)
+                                    }
+                                )
+
+                                OutlinedButton(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onDeleteRequest(activity)
+                                    },
+                                    enabled =
+                                        !uiState.isBusy &&
+                                                !uiState.isEditing &&
+                                                uiState.activityToDelete == null,
+                                    shape = RoundedCornerShape(
+                                        VitaDimensions.radiusLarge
+                                    ),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.error.copy(
+                                            alpha = if (
+                                                uiState.isBusy ||
+                                                uiState.isEditing ||
+                                                uiState.activityToDelete != null
+                                            ) {
+                                                0.35f
+                                            } else {
+                                                1f
+                                            }
+                                        )
+                                    )
                                 ) {
-                                    "Editando..."
-                                } else {
-                                    "Editar"
-                                },
-                                enabled =
-                                    !uiState.isSaving &&
-                                            !uiState.isEditing &&
-                                            !uiState.hasDraft,
-                                onClick = {
-                                    onEdit(activity)
+
+                                    Text(
+                                        text = "Eliminar",
+                                        color = if (
+                                            uiState.isBusy ||
+                                            uiState.isEditing ||
+                                            uiState.activityToDelete != null
+                                        ) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.error
+                                        }
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                 }

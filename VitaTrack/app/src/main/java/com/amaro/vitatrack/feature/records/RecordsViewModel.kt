@@ -90,13 +90,13 @@ class RecordsViewModel(
 
         val state = _uiState.value
 
-        if (state.isSaving ||
+        if (state.isBusy ||
             state.isEditing ||
-            state.hasDraft
+            state.hasDraft ||
+            state.activityToDelete != null
         ) return
 
         _uiState.update {
-
             it.copy(
                 editingActivity = activity,
                 title = activity.title,
@@ -110,10 +110,9 @@ class RecordsViewModel(
 
     fun cancelForm() {
 
-        if (_uiState.value.isSaving) return
+        if (_uiState.value.isBusy) return
 
         _uiState.update {
-
             it.copy(
                 editingActivity = null,
                 title = "",
@@ -129,7 +128,9 @@ class RecordsViewModel(
 
         val state = _uiState.value
 
-        if (state.isSaving) return
+        if (state.isBusy ||
+            state.activityToDelete != null
+        ) return
 
         if (state.title.isBlank()) {
 
@@ -179,7 +180,6 @@ class RecordsViewModel(
                 }
 
                 _uiState.update {
-
                     it.copy(
                         editingActivity = null,
                         title = "",
@@ -201,7 +201,6 @@ class RecordsViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         saveError = if (state.isEditing) {
                             "No se pudo actualizar la actividad"
@@ -215,6 +214,89 @@ class RecordsViewModel(
 
                 _uiState.update {
                     it.copy(isSaving = false)
+                }
+            }
+        }
+    }
+
+    fun requestDelete(activity: ActivityRecord) {
+
+        val state = _uiState.value
+
+        if (state.isBusy ||
+            state.isEditing ||
+            state.activityToDelete != null
+        ) return
+
+        _uiState.update {
+            it.copy(
+                activityToDelete = activity,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+    }
+
+    fun cancelDelete() {
+
+        if (_uiState.value.isDeleting) return
+
+        _uiState.update {
+            it.copy(
+                activityToDelete = null,
+                deleteError = null
+            )
+        }
+    }
+
+    fun confirmDelete() {
+
+        val state = _uiState.value
+
+        if (state.isBusy) return
+
+        val activity = state.activityToDelete
+            ?: return
+
+        _uiState.update {
+            it.copy(
+                isDeleting = true,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+
+            try {
+
+                repository.deleteById(activity.id)
+
+                _uiState.update {
+                    it.copy(
+                        activityToDelete = null,
+                        successMessage =
+                            "Actividad eliminada correctamente"
+                    )
+                }
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
+            } catch (_: Exception) {
+
+                _uiState.update {
+                    it.copy(
+                        deleteError =
+                            "No se pudo eliminar la actividad. Inténtalo nuevamente."
+                    )
+                }
+
+            } finally {
+
+                _uiState.update {
+                    it.copy(isDeleting = false)
                 }
             }
         }

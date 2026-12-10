@@ -62,7 +62,13 @@ fun VitaNavHost(
                 onEdit =
                     recordsViewModel::startEditing,
                 onCancelForm =
-                    recordsViewModel::cancelForm
+                    recordsViewModel::cancelForm,
+                onDeleteRequest =
+                    recordsViewModel::requestDelete,
+                onDeleteConfirm =
+                    recordsViewModel::confirmDelete,
+                onDeleteCancel =
+                    recordsViewModel::cancelDelete
             )
         }
 

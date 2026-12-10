@@ -15,13 +15,19 @@ data class RecordsUiState(
 
     val editingActivity: ActivityRecord? = null,
 
+    val activityToDelete: ActivityRecord? = null,
+
     val isLoading: Boolean = true,
 
     val isSaving: Boolean = false,
 
+    val isDeleting: Boolean = false,
+
     val loadError: String? = null,
 
     val saveError: String? = null,
+
+    val deleteError: String? = null,
 
     val successMessage: String? = null
 
@@ -34,4 +40,7 @@ data class RecordsUiState(
         get() = title.isNotBlank() ||
                 notes.isNotBlank() ||
                 type != ActivityType.OTHER
+
+    val isBusy: Boolean
+        get() = isSaving || isDeleting
 }
