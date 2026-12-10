@@ -14,14 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
-import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.core.designsystem.components.VitaSectionHeader
 
 @Composable
 fun ProfileScreen(
     darkMode: Boolean,
     onThemeChange: (Boolean) -> Unit,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     themeError: String? = null
 ) {
@@ -80,10 +78,5 @@ fun ProfileScreen(
                 color = MaterialTheme.colorScheme.error
             )
         }
-
-        VitaOutlinedButton(
-            text = "Volver al inicio",
-            onClick = onBack
-        )
     }
 }

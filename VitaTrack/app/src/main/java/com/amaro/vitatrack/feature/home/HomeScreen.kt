@@ -14,17 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
-import com.amaro.vitatrack.core.designsystem.components.VitaButton
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
-import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.core.designsystem.components.VitaSectionHeader
 
 @Composable
 fun HomeScreen(
-    onTrainingClick: () -> Unit,
-    onRecordsClick: () -> Unit,
-    onAnalyticsClick: () -> Unit,
-    onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel()
 ) {
@@ -40,6 +34,7 @@ fun HomeScreen(
             VitaDimensions.spaceLarge
         )
     ) {
+
         Text(
             text = uiState.title,
             style = MaterialTheme.typography.headlineLarge,
@@ -53,39 +48,51 @@ fun HomeScreen(
         )
 
         VitaCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceSmall
+                )
+            ) {
+                Text(
+                    text = "Tu espacio personal",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                Text(
+                    text = "Organiza tus actividades y registros.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        VitaSectionHeader(
+            title = "Resumen de hoy"
+        )
+
+        VitaCard {
             Text(
-                text = "Tu espacio personal",
-                style = MaterialTheme.typography.titleLarge
+                text = "Sin actividades registradas",
+                style = MaterialTheme.typography.titleMedium
             )
 
             Text(
-                text = "Organiza tus actividades y registros.",
-                style = MaterialTheme.typography.bodyMedium
+                text = "Aquí aparecerá tu información cuando tengas registros.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         VitaSectionHeader(
-            title = "Explorar VitaTrack"
+            title = "Actividades recientes"
         )
 
-        VitaButton(
-            text = "Entrenamiento",
-            onClick = onTrainingClick
-        )
-
-        VitaOutlinedButton(
-            text = "Mis registros",
-            onClick = onRecordsClick
-        )
-
-        VitaOutlinedButton(
-            text = "Análisis",
-            onClick = onAnalyticsClick
-        )
-
-        VitaOutlinedButton(
-            text = "Mi perfil",
-            onClick = onProfileClick
-        )
+        VitaCard {
+            Text(
+                text = "Todavía no tienes actividades",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

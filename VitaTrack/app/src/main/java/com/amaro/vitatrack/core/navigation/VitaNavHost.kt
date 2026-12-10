@@ -25,73 +25,27 @@ fun VitaNavHost(
         modifier = modifier
     ) {
 
-        composable(
-            route = VitaDestination.HOME.route
-        ) {
-            HomeScreen(
-                onTrainingClick = {
-                    navController.navigate(
-                        VitaDestination.TRAINING.route
-                    )
-                },
-                onRecordsClick = {
-                    navController.navigate(
-                        VitaDestination.RECORDS.route
-                    )
-                },
-                onAnalyticsClick = {
-                    navController.navigate(
-                        VitaDestination.ANALYTICS.route
-                    )
-                },
-                onProfileClick = {
-                    navController.navigate(
-                        VitaDestination.PROFILE.route
-                    )
-                }
-            )
+        composable(VitaDestination.HOME.route) {
+            HomeScreen()
         }
 
-        composable(
-            route = VitaDestination.TRAINING.route
-        ) {
-            TrainingScreen(
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
+        composable(VitaDestination.TRAINING.route) {
+            TrainingScreen()
         }
 
-        composable(
-            route = VitaDestination.RECORDS.route
-        ) {
-            RecordsScreen(
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
+        composable(VitaDestination.RECORDS.route) {
+            RecordsScreen()
         }
 
-        composable(
-            route = VitaDestination.ANALYTICS.route
-        ) {
-            AnalyticsScreen(
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
+        composable(VitaDestination.ANALYTICS.route) {
+            AnalyticsScreen()
         }
 
-        composable(
-            route = VitaDestination.PROFILE.route
-        ) {
+        composable(VitaDestination.PROFILE.route) {
             ProfileScreen(
                 darkMode = darkMode,
                 onThemeChange = onThemeChange,
-                themeError = themeError,
-                onBack = {
-                    navController.popBackStack()
-                }
+                themeError = themeError
             )
         }
     }

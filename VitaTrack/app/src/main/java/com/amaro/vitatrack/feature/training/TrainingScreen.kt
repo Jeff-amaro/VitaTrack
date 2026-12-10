@@ -10,11 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
-import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 
 @Composable
 fun TrainingScreen(
-    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -41,10 +39,5 @@ fun TrainingScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
-
-        VitaOutlinedButton(
-            text = "Volver al inicio",
-            onClick = onBack
-        )
     }
 }

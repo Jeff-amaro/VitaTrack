@@ -14,8 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.amaro.vitatrack.core.designsystem.ThemeViewModel
+import com.amaro.vitatrack.core.navigation.VitaNavigationBar
 import com.amaro.vitatrack.core.navigation.VitaNavHost
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
@@ -54,12 +57,45 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkMode
             ) {
 
-                val navController = rememberNavController()
+                val navController =
+                    rememberNavController()
+
+                val navBackStackEntry by navController
+                    .currentBackStackEntryAsState()
+
+                val currentRoute =
+                    navBackStackEntry?.destination?.route
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor =
-                        MaterialTheme.colorScheme.background
+                        MaterialTheme.colorScheme.background,
+                    bottomBar = {
+
+                        VitaNavigationBar(
+                            currentRoute = currentRoute,
+                            onDestinationClick = { destination ->
+
+                                if (currentRoute != destination.route) {
+
+                                    navController.navigate(
+                                        destination.route
+                                    ) {
+
+                                        popUpTo(
+                                            navController.graph
+                                                .findStartDestination().id
+                                        ) {
+                                            saveState = true
+                                        }
+
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                        )
+                    }
                 ) { innerPadding ->
 
                     VitaNavHost(
