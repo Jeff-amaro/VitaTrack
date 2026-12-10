@@ -13,11 +13,25 @@ data class RecordsUiState(
 
     val notes: String = "",
 
+    val editingActivity: ActivityRecord? = null,
+
     val isLoading: Boolean = true,
 
     val isSaving: Boolean = false,
 
     val loadError: String? = null,
 
-    val saveError: String? = null
-)
+    val saveError: String? = null,
+
+    val successMessage: String? = null
+
+) {
+
+    val isEditing: Boolean
+        get() = editingActivity != null
+
+    val hasDraft: Boolean
+        get() = title.isNotBlank() ||
+                notes.isNotBlank() ||
+                type != ActivityType.OTHER
+}

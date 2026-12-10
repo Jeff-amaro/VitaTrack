@@ -60,7 +60,8 @@ class RecordsViewModel(
         _uiState.update {
             it.copy(
                 title = value,
-                saveError = null
+                saveError = null,
+                successMessage = null
             )
         }
     }
@@ -68,14 +69,59 @@ class RecordsViewModel(
     fun onTypeChange(value: ActivityType) {
 
         _uiState.update {
-            it.copy(type = value)
+            it.copy(
+                type = value,
+                successMessage = null
+            )
         }
     }
 
     fun onNotesChange(value: String) {
 
         _uiState.update {
-            it.copy(notes = value)
+            it.copy(
+                notes = value,
+                successMessage = null
+            )
+        }
+    }
+
+    fun startEditing(activity: ActivityRecord) {
+
+        val state = _uiState.value
+
+        if (state.isSaving ||
+            state.isEditing ||
+            state.hasDraft
+        ) return
+
+        _uiState.update {
+
+            it.copy(
+                editingActivity = activity,
+                title = activity.title,
+                type = activity.type,
+                notes = activity.notes,
+                saveError = null,
+                successMessage = null
+            )
+        }
+    }
+
+    fun cancelForm() {
+
+        if (_uiState.value.isSaving) return
+
+        _uiState.update {
+
+            it.copy(
+                editingActivity = null,
+                title = "",
+                type = ActivityType.OTHER,
+                notes = "",
+                saveError = null,
+                successMessage = null
+            )
         }
     }
 
@@ -100,7 +146,8 @@ class RecordsViewModel(
         _uiState.update {
             it.copy(
                 isSaving = true,
-                saveError = null
+                saveError = null,
+                successMessage = null
             )
         }
 
@@ -108,20 +155,42 @@ class RecordsViewModel(
 
             try {
 
-                val activity = ActivityRecord(
-                    title = state.title.trim(),
-                    type = state.type,
-                    notes = state.notes.trim()
-                )
+                val original = state.editingActivity
 
-                repository.insert(activity)
+                if (original != null) {
+
+                    val updatedActivity = original.copy(
+                        title = state.title.trim(),
+                        type = state.type,
+                        notes = state.notes.trim()
+                    )
+
+                    repository.update(updatedActivity)
+
+                } else {
+
+                    val newActivity = ActivityRecord(
+                        title = state.title.trim(),
+                        type = state.type,
+                        notes = state.notes.trim()
+                    )
+
+                    repository.insert(newActivity)
+                }
 
                 _uiState.update {
+
                     it.copy(
+                        editingActivity = null,
                         title = "",
                         type = ActivityType.OTHER,
                         notes = "",
-                        saveError = null
+                        saveError = null,
+                        successMessage = if (state.isEditing) {
+                            "Actividad actualizada correctamente"
+                        } else {
+                            "Actividad registrada correctamente"
+                        }
                     )
                 }
 
@@ -132,9 +201,13 @@ class RecordsViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
+
                     it.copy(
-                        saveError =
+                        saveError = if (state.isEditing) {
+                            "No se pudo actualizar la actividad"
+                        } else {
                             "No se pudo guardar la actividad"
+                        }
                     )
                 }
 

@@ -58,7 +58,11 @@ fun VitaNavHost(
                 onNotesChange =
                     recordsViewModel::onNotesChange,
                 onSave =
-                    recordsViewModel::saveActivity
+                    recordsViewModel::saveActivity,
+                onEdit =
+                    recordsViewModel::startEditing,
+                onCancelForm =
+                    recordsViewModel::cancelForm
             )
         }
 
