@@ -22,6 +22,7 @@ import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaButton
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
+import com.amaro.vitatrack.feature.routines.components.DeleteRoutineDialog
 import com.amaro.vitatrack.feature.routines.components.RoutineCard
 
 @Composable
@@ -32,6 +33,9 @@ fun RoutineScreen(
     onClearSuccessMessage: () -> Unit,
     onCreate: () -> Unit,
     onEdit: (Long) -> Unit,
+    onDeleteRequest: (Long) -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteCancel: () -> Unit,
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
@@ -39,6 +43,17 @@ fun RoutineScreen(
     val catalogAvailable =
         !uiState.isCatalogLoading &&
                 uiState.catalogError == null
+
+    uiState.routineToDelete?.let { routine ->
+
+        DeleteRoutineDialog(
+            routine = routine,
+            isDeleting = uiState.isDeleting,
+            errorMessage = uiState.deleteError,
+            onConfirm = onDeleteConfirm,
+            onDismiss = onDeleteCancel
+        )
+    }
 
     LazyColumn(
         state = listState,
@@ -103,9 +118,7 @@ fun RoutineScreen(
                 VitaButton(
                     text = "+ Crear rutina",
                     enabled =
-                        !uiState.isLoading &&
-                                uiState.loadError == null &&
-                                !uiState.isSaving &&
+                        uiState.canManageRoutines &&
                                 catalogAvailable &&
                                 uiState.availableExercises.isNotEmpty(),
                     onClick = onCreate
@@ -128,8 +141,7 @@ fun RoutineScreen(
                     )
 
                     TextButton(
-                        onClick =
-                            onClearSuccessMessage
+                        onClick = onClearSuccessMessage
                     ) {
 
                         Text("Cerrar")
@@ -146,8 +158,7 @@ fun RoutineScreen(
 
                     Box(
                         modifier = Modifier.fillMaxWidth(),
-                        contentAlignment =
-                            Alignment.Center
+                        contentAlignment = Alignment.Center
                     ) {
 
                         CircularProgressIndicator()
@@ -177,11 +188,12 @@ fun RoutineScreen(
                             )
 
                             Text(
-                                text = uiState.loadError
+                                text = uiState.loadError.orEmpty()
                             )
 
                             VitaOutlinedButton(
                                 text = "Reintentar",
+                                enabled = !uiState.isBusy,
                                 onClick = onRetry
                             )
                         }
@@ -224,6 +236,7 @@ fun RoutineScreen(
 
                                 VitaOutlinedButton(
                                     text = "Reintentar catálogo",
+                                    enabled = !uiState.isBusy,
                                     onClick = onRetryCatalog
                                 )
                             }
@@ -247,14 +260,9 @@ fun RoutineScreen(
                         )
 
                         Text(
-                            text = if (
-                                uiState.totalRoutines == 1
-                            ) {
-
+                            text = if (uiState.totalRoutines == 1) {
                                 "1 rutina"
-
                             } else {
-
                                 "${uiState.totalRoutines} rutinas"
                             },
                             style =
@@ -272,8 +280,7 @@ fun RoutineScreen(
                         VitaCard {
 
                             Column(
-                                modifier =
-                                    Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment =
                                     Alignment.CenterHorizontally,
                                 verticalArrangement =
@@ -286,8 +293,7 @@ fun RoutineScreen(
                                     text = "Todavía no tienes rutinas",
                                     style =
                                         MaterialTheme.typography.titleMedium,
-                                    textAlign =
-                                        TextAlign.Center
+                                    textAlign = TextAlign.Center
                                 )
 
                                 Text(
@@ -296,8 +302,7 @@ fun RoutineScreen(
                                         MaterialTheme.typography.bodyMedium,
                                     color =
                                         MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign =
-                                        TextAlign.Center
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -311,21 +316,18 @@ fun RoutineScreen(
                     ) { routine ->
 
                         RoutineCard(
-
                             routine = routine,
-
                             availableExercises =
                                 uiState.availableExercises,
-
                             catalogAvailable =
                                 catalogAvailable,
-
-                            editEnabled =
-                                !uiState.isSaving,
-
+                            actionsEnabled =
+                                uiState.canManageRoutines,
                             onEdit = {
-
                                 onEdit(routine.id)
+                            },
+                            onDelete = {
+                                onDeleteRequest(routine.id)
                             }
                         )
                     }

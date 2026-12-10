@@ -41,16 +41,13 @@ fun TrainingScreen(
         LocalContext.current.applicationContext
 
     val exerciseRepository = remember {
-
         ExerciseRepositoryImpl()
     }
 
     val libraryFactory = remember(context) {
 
         LibraryViewModel.factory(
-
             repository = exerciseRepository,
-
             favoritesRepository =
                 FavoriteExercisePreferences(context)
         )
@@ -63,33 +60,21 @@ fun TrainingScreen(
 
         val routineRepository =
             RoutineRepositoryImpl(
-
-                routineDao =
-                    database.routineDao(),
-
-                exerciseRepository =
-                    exerciseRepository
+                routineDao = database.routineDao(),
+                exerciseRepository = exerciseRepository
             )
 
         RoutineViewModel.factory(
-
-            routineRepository =
-                routineRepository,
-
-            exerciseRepository =
-                exerciseRepository
+            routineRepository = routineRepository,
+            exerciseRepository = exerciseRepository
         )
     }
 
     val libraryViewModel: LibraryViewModel =
-        viewModel(
-            factory = libraryFactory
-        )
+        viewModel(factory = libraryFactory)
 
     val routineViewModel: RoutineViewModel =
-        viewModel(
-            factory = routineFactory
-        )
+        viewModel(factory = routineFactory)
 
     val libraryState by libraryViewModel.uiState
         .collectAsStateWithLifecycle()
@@ -104,18 +89,15 @@ fun TrainingScreen(
         rememberLazyListState()
 
     var showRoutines by rememberSaveable {
-
         mutableStateOf(false)
     }
 
     var selectedExerciseId by rememberSaveable {
-
         mutableStateOf<String?>(null)
     }
 
     val selectedExercise =
         libraryState.exercises.firstOrNull {
-
             it.id == selectedExerciseId
         }
 
@@ -128,13 +110,21 @@ fun TrainingScreen(
                             )
     ) {
 
-        if (selectedExercise != null) {
+        when {
 
-            selectedExerciseId = null
+            routineState.isDeleting -> Unit
 
-        } else {
+            routineState.routineToDelete != null -> {
+                routineViewModel.cancelDelete()
+            }
 
-            showRoutines = false
+            selectedExercise != null -> {
+                selectedExerciseId = null
+            }
+
+            else -> {
+                showRoutines = false
+            }
         }
     }
 
@@ -143,33 +133,23 @@ fun TrainingScreen(
         routineState.isFormOpen -> {
 
             RoutineFormScreen(
-
                 uiState = routineState,
-
                 onNameChange =
                     routineViewModel::onNameChange,
-
                 onDescriptionChange =
                     routineViewModel::onDescriptionChange,
-
                 onExerciseToggle =
                     routineViewModel::toggleExercise,
-
                 onClearExercises =
                     routineViewModel::clearSelectedExercises,
-
                 onRetryCatalog =
                     routineViewModel::retryCatalog,
-
                 onRetryLoading =
                     routineViewModel::retryLoading,
-
                 onSave =
                     routineViewModel::saveRoutine,
-
                 onCancel =
                     routineViewModel::cancelForm,
-
                 modifier = modifier
             )
         }
@@ -177,26 +157,18 @@ fun TrainingScreen(
         selectedExercise != null -> {
 
             ExerciseDetailScreen(
-
                 exercise = selectedExercise,
-
                 uiState = libraryState,
-
                 onFavoriteClick = {
-
                     libraryViewModel.toggleFavorite(
                         selectedExercise.id
                     )
                 },
-
                 onRetryFavorites =
                     libraryViewModel::retryFavorites,
-
                 onBack = {
-
                     selectedExerciseId = null
                 },
-
                 modifier = modifier
             )
         }
@@ -224,28 +196,26 @@ fun TrainingScreen(
 
                     FilterChip(
                         selected = !showRoutines,
-
+                        enabled =
+                            !routineState.isBusy &&
+                                    routineState.routineToDelete == null,
                         onClick = {
-
                             showRoutines = false
                         },
-
                         label = {
-
                             Text("Biblioteca")
                         }
                     )
 
                     FilterChip(
                         selected = showRoutines,
-
+                        enabled =
+                            !routineState.isBusy &&
+                                    routineState.routineToDelete == null,
                         onClick = {
-
                             showRoutines = true
                         },
-
                         label = {
-
                             Text("Mis rutinas")
                         }
                     )
@@ -254,72 +224,52 @@ fun TrainingScreen(
                 if (showRoutines) {
 
                     RoutineScreen(
-
                         uiState = routineState,
-
                         onRetry =
                             routineViewModel::retryLoading,
-
                         onRetryCatalog =
                             routineViewModel::retryCatalog,
-
                         onClearSuccessMessage =
                             routineViewModel::clearSuccessMessage,
-
                         onCreate =
                             routineViewModel::startCreating,
-
                         onEdit =
                             routineViewModel::startEditing,
-
-                        listState =
-                            routineListState,
-
-                        modifier =
-                            Modifier.weight(1f)
+                        onDeleteRequest =
+                            routineViewModel::requestDelete,
+                        onDeleteConfirm =
+                            routineViewModel::confirmDelete,
+                        onDeleteCancel =
+                            routineViewModel::cancelDelete,
+                        listState = routineListState,
+                        modifier = Modifier.weight(1f)
                     )
 
                 } else {
 
                     LibraryScreen(
-
                         uiState = libraryState,
-
                         onRetry =
                             libraryViewModel::retryLoading,
-
                         onSearchChange =
                             libraryViewModel::onSearchChange,
-
                         onCategoryChange =
                             libraryViewModel::onCategoryChange,
-
                         onEquipmentChange =
                             libraryViewModel::onEquipmentChange,
-
                         onClearFilters =
                             libraryViewModel::clearFilters,
-
                         onFavoriteClick =
                             libraryViewModel::toggleFavorite,
-
                         onFavoritesFilterChange =
                             libraryViewModel::onFavoritesFilterChange,
-
                         onRetryFavorites =
                             libraryViewModel::retryFavorites,
-
                         onExerciseClick = { exercise ->
-
-                            selectedExerciseId =
-                                exercise.id
+                            selectedExerciseId = exercise.id
                         },
-
-                        listState =
-                            libraryListState,
-
-                        modifier =
-                            Modifier.weight(1f)
+                        listState = libraryListState,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }

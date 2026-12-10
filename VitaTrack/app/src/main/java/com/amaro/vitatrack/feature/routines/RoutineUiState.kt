@@ -5,39 +5,23 @@ import com.amaro.vitatrack.domain.model.ExerciseRoutine
 import com.amaro.vitatrack.domain.validation.RoutineValidator
 
 data class RoutineUiState(
-
-    val routines: List<ExerciseRoutine> =
-        emptyList(),
-
-    val availableExercises: List<Exercise> =
-        emptyList(),
-
+    val routines: List<ExerciseRoutine> = emptyList(),
+    val availableExercises: List<Exercise> = emptyList(),
     val name: String = "",
-
     val description: String = "",
-
-    val selectedExerciseIds: List<String> =
-        emptyList(),
-
-    val editingRoutine: ExerciseRoutine? =
-        null,
-
+    val selectedExerciseIds: List<String> = emptyList(),
+    val editingRoutine: ExerciseRoutine? = null,
+    val routineToDelete: ExerciseRoutine? = null,
     val isFormOpen: Boolean = false,
-
     val isLoading: Boolean = true,
-
     val isCatalogLoading: Boolean = true,
-
     val isSaving: Boolean = false,
-
+    val isDeleting: Boolean = false,
     val loadError: String? = null,
-
     val catalogError: String? = null,
-
     val saveError: String? = null,
-
+    val deleteError: String? = null,
     val successMessage: String? = null
-
 ) {
 
     val totalRoutines: Int
@@ -49,13 +33,25 @@ data class RoutineUiState(
     val isEditing: Boolean
         get() = editingRoutine != null
 
+    val isBusy: Boolean
+        get() = isSaving || isDeleting
+
+    val canManageRoutines: Boolean
+        get() = !isBusy &&
+                !isFormOpen &&
+                !isLoading &&
+                loadError == null &&
+                routineToDelete == null
+
     val isEmpty: Boolean
         get() = !isLoading &&
                 loadError == null &&
                 routines.isEmpty()
 
     val formEnabled: Boolean
-        get() = isFormOpen && !isSaving
+        get() = isFormOpen &&
+                !isBusy &&
+                routineToDelete == null
 
     val hasDraft: Boolean
         get() {
@@ -94,7 +90,6 @@ data class RoutineUiState(
                 )
 
             if (validationError != null) {
-
                 return validationError
             }
 
@@ -103,9 +98,9 @@ data class RoutineUiState(
             ) return null
 
             val availableIds =
-                availableExercises
-                    .map { it.id }
-                    .toSet()
+                availableExercises.map {
+                    it.id
+                }.toSet()
 
             return if (
                 selectedExerciseIds.any {

@@ -30,12 +30,12 @@ fun RoutineCard(
     availableExercises: List<Exercise>,
     catalogAvailable: Boolean,
     onEdit: () -> Unit,
-    editEnabled: Boolean = true,
+    onDelete: () -> Unit,
+    actionsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
 
     var expanded by rememberSaveable(routine.id) {
-
         mutableStateOf(false)
     }
 
@@ -44,9 +44,7 @@ fun RoutineCard(
             it.id
         }
 
-    VitaCard(
-        modifier = modifier
-    ) {
+    VitaCard(modifier = modifier) {
 
         Column(
             verticalArrangement =
@@ -72,21 +70,14 @@ fun RoutineCard(
             ) {
 
                 Text(
-                    text = if (
-                        routine.exerciseCount == 1
-                    ) {
-
+                    text = if (routine.exerciseCount == 1) {
                         "1 ejercicio"
-
                     } else {
-
                         "${routine.exerciseCount} ejercicios"
                     },
                     modifier = Modifier.padding(
-                        horizontal =
-                            VitaDimensions.spaceMedium,
-                        vertical =
-                            VitaDimensions.spaceExtraSmall
+                        horizontal = VitaDimensions.spaceMedium,
+                        vertical = VitaDimensions.spaceExtraSmall
                     ),
                     style =
                         MaterialTheme.typography.labelMedium,
@@ -111,40 +102,20 @@ fun RoutineCard(
                     MaterialTheme.colorScheme.outlineVariant
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement =
-                    Arrangement.SpaceBetween,
-                verticalAlignment =
-                    Alignment.CenterVertically
+            TextButton(
+                onClick = {
+                    expanded = !expanded
+                },
+                enabled = actionsEnabled
             ) {
 
-                TextButton(
-                    onClick = {
-
-                        expanded = !expanded
+                Text(
+                    text = if (expanded) {
+                        "Ocultar ejercicios"
+                    } else {
+                        "Ver ejercicios"
                     }
-                ) {
-
-                    Text(
-                        text = if (expanded) {
-
-                            "Ocultar ejercicios"
-
-                        } else {
-
-                            "Ver ejercicios"
-                        }
-                    )
-                }
-
-                TextButton(
-                    onClick = onEdit,
-                    enabled = editEnabled
-                ) {
-
-                    Text("Editar")
-                }
+                )
             }
 
             if (expanded) {
@@ -217,16 +188,49 @@ fun RoutineCard(
                         }
                     }
 
-                    if (
-                        index <
-                        routine.exerciseIds.lastIndex
-                    ) {
+                    if (index < routine.exerciseIds.lastIndex) {
 
                         HorizontalDivider(
                             color =
                                 MaterialTheme.colorScheme.outlineVariant
                         )
                     }
+                }
+            }
+
+            HorizontalDivider(
+                color =
+                    MaterialTheme.colorScheme.outlineVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                TextButton(
+                    onClick = onEdit,
+                    enabled = actionsEnabled
+                ) {
+
+                    Text("Editar")
+                }
+
+                TextButton(
+                    onClick = onDelete,
+                    enabled = actionsEnabled
+                ) {
+
+                    Text(
+                        text = "Eliminar",
+                        color = if (actionsEnabled) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                                .copy(alpha = 0.38f)
+                        }
+                    )
                 }
             }
         }

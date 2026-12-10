@@ -16,13 +16,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class RoutineViewModel(
-
-    private val routineRepository:
-    RoutineRepository,
-
-    private val exerciseRepository:
-    ExerciseRepository
-
+    private val routineRepository: RoutineRepository,
+    private val exerciseRepository: ExerciseRepository
 ) : ViewModel() {
 
     private val _uiState =
@@ -33,16 +28,13 @@ class RoutineViewModel(
     private var observationJob: Job? = null
 
     init {
-
         loadExercises()
-
         observeRoutines()
     }
 
     private fun loadExercises() {
 
         _uiState.update {
-
             it.copy(
                 isCatalogLoading = true,
                 catalogError = null
@@ -55,7 +47,6 @@ class RoutineViewModel(
                 exerciseRepository.getAll()
 
             _uiState.update {
-
                 it.copy(
                     availableExercises = exercises,
                     isCatalogLoading = false,
@@ -70,7 +61,6 @@ class RoutineViewModel(
         } catch (_: Exception) {
 
             _uiState.update {
-
                 it.copy(
                     isCatalogLoading = false,
                     catalogError =
@@ -85,7 +75,6 @@ class RoutineViewModel(
         observationJob?.cancel()
 
         _uiState.update {
-
             it.copy(
                 isLoading = true,
                 loadError = null
@@ -96,12 +85,10 @@ class RoutineViewModel(
 
             try {
 
-                routineRepository
-                    .observeAll()
+                routineRepository.observeAll()
                     .collect { routines ->
 
                         _uiState.update {
-
                             it.copy(
                                 routines = routines,
                                 isLoading = false,
@@ -117,7 +104,6 @@ class RoutineViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         isLoading = false,
                         loadError =
@@ -133,7 +119,7 @@ class RoutineViewModel(
         val state = _uiState.value
 
         if (state.isLoading ||
-            state.isSaving ||
+            state.isBusy ||
             state.loadError == null
         ) return
 
@@ -145,7 +131,7 @@ class RoutineViewModel(
         val state = _uiState.value
 
         if (state.isCatalogLoading ||
-            state.isSaving ||
+            state.isBusy ||
             state.catalogError == null
         ) return
 
@@ -156,14 +142,9 @@ class RoutineViewModel(
 
         val state = _uiState.value
 
-        if (state.isSaving ||
-            state.isFormOpen ||
-            state.isLoading ||
-            state.loadError != null
-        ) return
+        if (!state.canManageRoutines) return
 
         _uiState.update {
-
             it.copy(
                 isFormOpen = true,
                 editingRoutine = null,
@@ -176,17 +157,11 @@ class RoutineViewModel(
         }
     }
 
-    fun startEditing(
-        routineId: Long
-    ) {
+    fun startEditing(routineId: Long) {
 
         val state = _uiState.value
 
-        if (state.isSaving ||
-            state.isFormOpen ||
-            state.isLoading ||
-            state.loadError != null
-        ) return
+        if (!state.canManageRoutines) return
 
         val routine = state.routines
             .firstOrNull {
@@ -194,7 +169,6 @@ class RoutineViewModel(
             } ?: return
 
         _uiState.update {
-
             it.copy(
                 isFormOpen = true,
                 editingRoutine = routine,
@@ -208,14 +182,11 @@ class RoutineViewModel(
         }
     }
 
-    fun onNameChange(
-        value: String
-    ) {
+    fun onNameChange(value: String) {
 
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 name = value,
                 saveError = null
@@ -223,14 +194,11 @@ class RoutineViewModel(
         }
     }
 
-    fun onDescriptionChange(
-        value: String
-    ) {
+    fun onDescriptionChange(value: String) {
 
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 description = value,
                 saveError = null
@@ -238,9 +206,7 @@ class RoutineViewModel(
         }
     }
 
-    fun toggleExercise(
-        exerciseId: String
-    ) {
+    fun toggleExercise(exerciseId: String) {
 
         val state = _uiState.value
 
@@ -262,10 +228,7 @@ class RoutineViewModel(
         _uiState.update {
 
             val updatedIds =
-                if (
-                    exerciseId in
-                    it.selectedExerciseIds
-                ) {
+                if (exerciseId in it.selectedExerciseIds) {
 
                     it.selectedExerciseIds.filterNot {
                             id -> id == exerciseId
@@ -273,8 +236,7 @@ class RoutineViewModel(
 
                 } else {
 
-                    it.selectedExerciseIds +
-                            exerciseId
+                    it.selectedExerciseIds + exerciseId
                 }
 
             it.copy(
@@ -289,7 +251,6 @@ class RoutineViewModel(
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 selectedExerciseIds = emptyList(),
                 saveError = null
@@ -302,7 +263,6 @@ class RoutineViewModel(
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 isFormOpen = false,
                 editingRoutine = null,
@@ -328,10 +288,7 @@ class RoutineViewModel(
         if (validationError != null) {
 
             _uiState.update {
-
-                it.copy(
-                    saveError = validationError
-                )
+                it.copy(saveError = validationError)
             }
 
             return
@@ -340,7 +297,6 @@ class RoutineViewModel(
         if (!state.canSave) return
 
         _uiState.update {
-
             it.copy(
                 isSaving = true,
                 saveError = null,
@@ -352,28 +308,20 @@ class RoutineViewModel(
 
             try {
 
-                val original =
-                    state.editingRoutine
+                val original = state.editingRoutine
 
                 if (original != null) {
 
-                    val updatedRoutine =
-                        original.copy(
-
-                            name = state.name.trim(),
-
-                            description =
-                                state.description.trim(),
-
-                            exerciseIds =
-                                state.selectedExerciseIds
-                                    .toList(),
-
-                            updatedAtMillis = maxOf(
-                                System.currentTimeMillis(),
-                                original.updatedAtMillis
-                            )
+                    val updatedRoutine = original.copy(
+                        name = state.name.trim(),
+                        description = state.description.trim(),
+                        exerciseIds =
+                            state.selectedExerciseIds.toList(),
+                        updatedAtMillis = maxOf(
+                            System.currentTimeMillis(),
+                            original.updatedAtMillis
                         )
+                    )
 
                     routineRepository.update(
                         updatedRoutine
@@ -381,42 +329,28 @@ class RoutineViewModel(
 
                 } else {
 
-                    val newRoutine =
-                        ExerciseRoutine(
-
-                            name =
-                                state.name.trim(),
-
-                            description =
-                                state.description.trim(),
-
-                            exerciseIds =
-                                state.selectedExerciseIds
-                                    .toList()
-                        )
-
-                    routineRepository.insert(
-                        newRoutine
+                    val newRoutine = ExerciseRoutine(
+                        name = state.name.trim(),
+                        description = state.description.trim(),
+                        exerciseIds =
+                            state.selectedExerciseIds.toList()
                     )
+
+                    routineRepository.insert(newRoutine)
                 }
 
                 _uiState.update {
-
                     it.copy(
                         isFormOpen = false,
                         editingRoutine = null,
                         name = "",
                         description = "",
-                        selectedExerciseIds =
-                            emptyList(),
+                        selectedExerciseIds = emptyList(),
                         saveError = null,
                         successMessage =
                             if (state.isEditing) {
-
                                 "Rutina actualizada correctamente"
-
                             } else {
-
                                 "Rutina creada correctamente"
                             }
                     )
@@ -429,15 +363,11 @@ class RoutineViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         saveError =
                             if (state.isEditing) {
-
                                 "No se pudo actualizar la rutina. Inténtalo nuevamente."
-
                             } else {
-
                                 "No se pudo guardar la rutina. Inténtalo nuevamente."
                             }
                     )
@@ -446,10 +376,97 @@ class RoutineViewModel(
             } finally {
 
                 _uiState.update {
+                    it.copy(isSaving = false)
+                }
+            }
+        }
+    }
 
+    fun requestDelete(routineId: Long) {
+
+        val state = _uiState.value
+
+        if (!state.canManageRoutines) return
+
+        val routine = state.routines
+            .firstOrNull {
+                it.id == routineId
+            } ?: return
+
+        _uiState.update {
+            it.copy(
+                routineToDelete = routine,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+    }
+
+    fun cancelDelete() {
+
+        if (_uiState.value.isDeleting) return
+
+        _uiState.update {
+            it.copy(
+                routineToDelete = null,
+                deleteError = null
+            )
+        }
+    }
+
+    fun confirmDelete() {
+
+        val state = _uiState.value
+
+        if (state.isBusy ||
+            state.isFormOpen
+        ) return
+
+        val routine = state.routineToDelete
+            ?: return
+
+        _uiState.update {
+            it.copy(
+                isDeleting = true,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+
+            try {
+
+                routineRepository.deleteById(
+                    routine.id
+                )
+
+                _uiState.update {
                     it.copy(
-                        isSaving = false
+                        routineToDelete = null,
+                        deleteError = null,
+                        successMessage =
+                            "Rutina eliminada correctamente"
                     )
+                }
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
+            } catch (_: Exception) {
+
+                _uiState.update {
+                    it.copy(
+                        deleteError =
+                            "No se pudo eliminar la rutina. Inténtalo nuevamente."
+                    )
+                }
+
+            } finally {
+
+                _uiState.update {
+                    it.copy(isDeleting = false)
                 }
             }
         }
@@ -458,35 +475,23 @@ class RoutineViewModel(
     fun clearSuccessMessage() {
 
         _uiState.update {
-
-            it.copy(
-                successMessage = null
-            )
+            it.copy(successMessage = null)
         }
     }
 
     companion object {
 
         fun factory(
-
-            routineRepository:
-            RoutineRepository,
-
-            exerciseRepository:
-            ExerciseRepository
-
+            routineRepository: RoutineRepository,
+            exerciseRepository: ExerciseRepository
         ): ViewModelProvider.Factory =
             viewModelFactory {
 
                 initializer {
 
                     RoutineViewModel(
-
-                        routineRepository =
-                            routineRepository,
-
-                        exerciseRepository =
-                            exerciseRepository
+                        routineRepository = routineRepository,
+                        exerciseRepository = exerciseRepository
                     )
                 }
             }
