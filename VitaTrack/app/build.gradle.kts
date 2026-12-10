@@ -40,6 +40,11 @@ android {
     }
 }
 
+// Exportacion del esquema de Room
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
 
     // Jetpack Compose
