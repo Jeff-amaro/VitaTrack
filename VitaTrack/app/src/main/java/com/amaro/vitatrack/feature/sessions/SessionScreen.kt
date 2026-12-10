@@ -13,6 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
@@ -29,6 +32,10 @@ fun SessionScreen(
 
     val uiState by viewModel.uiState
         .collectAsStateWithLifecycle()
+
+    var showHistory by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     when {
 
@@ -72,6 +79,21 @@ fun SessionScreen(
             )
         }
 
+        showHistory -> {
+
+            SessionHistoryScreen(
+                uiState = uiState,
+                onRetry =
+                    viewModel::retryLoading,
+                onRetryCatalog =
+                    viewModel::retryCatalog,
+                onBack = {
+                    showHistory = false
+                },
+                modifier = modifier
+            )
+        }
+
         else -> {
 
             BackHandler(enabled = true) {
@@ -93,6 +115,9 @@ fun SessionScreen(
                     viewModel::retryLoading,
                 onClearSuccessMessage =
                     viewModel::clearSuccessMessage,
+                onOpenHistory = {
+                    showHistory = true
+                },
                 modifier = modifier
             )
         }
@@ -108,6 +133,7 @@ private fun SessionStartScreen(
     onRetryRoutines: () -> Unit,
     onRetryLoading: () -> Unit,
     onClearSuccessMessage: () -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -232,34 +258,35 @@ private fun SessionStartScreen(
             }
         }
 
-        when {
+        item {
 
-            uiState.isLoading -> {
+            VitaCard {
 
-                item {
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(
+                            VitaDimensions.spaceMedium
+                        )
+                ) {
 
                     Text(
-                        text = "Cargando registros...",
+                        text = "Registros guardados",
                         style =
-                            MaterialTheme.typography.bodySmall,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.typography.titleLarge
                     )
-                }
-            }
 
-            uiState.loadError != null -> {
+                    when {
 
-                item {
+                        uiState.isLoading -> {
 
-                    VitaCard {
+                            Text(
+                                text = "Cargando registros...",
+                                style =
+                                    MaterialTheme.typography.bodySmall
+                            )
+                        }
 
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceMedium
-                                )
-                        ) {
+                        uiState.loadError != null -> {
 
                             Text(
                                 text =
@@ -273,39 +300,35 @@ private fun SessionStartScreen(
                                 onClick = onRetryLoading
                             )
                         }
+
+                        uiState.isEmpty -> {
+
+                            Text(
+                                text = "Todavía no tienes sesiones guardadas.",
+                                style =
+                                    MaterialTheme.typography.bodyMedium,
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        else -> {
+
+                            Text(
+                                text = "Consulta tus sesiones anteriores y sus detalles.",
+                                style =
+                                    MaterialTheme.typography.bodyMedium,
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                }
-            }
 
-            else -> {
-
-                item {
-
-                    VitaCard {
-
-                        Text(
-                            text = "Registros guardados",
-                            style =
-                                MaterialTheme.typography.titleMedium
-                        )
-
-                        Text(
-                            text = if (
-                                uiState.totalSessions == 1
-                            ) {
-
-                                "1 sesión registrada"
-
-                            } else {
-
-                                "${uiState.totalSessions} sesiones registradas"
-                            },
-                            style =
-                                MaterialTheme.typography.bodyMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    VitaOutlinedButton(
+                        text = "Ver historial",
+                        enabled = !uiState.isSaving,
+                        onClick = onOpenHistory
+                    )
                 }
             }
         }
