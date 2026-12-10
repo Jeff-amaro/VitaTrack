@@ -5,18 +5,34 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.amaro.vitatrack.data.local.dao.ActivityDao
+import com.amaro.vitatrack.data.local.dao.RoutineDao
 import com.amaro.vitatrack.data.local.entity.ActivityEntity
+import com.amaro.vitatrack.data.local.entity.RoutineEntity
+import com.amaro.vitatrack.data.local.entity.RoutineExerciseEntity
 
 @Database(
+
     entities = [
-        ActivityEntity::class
+
+        ActivityEntity::class,
+
+        RoutineEntity::class,
+
+        RoutineExerciseEntity::class
     ],
-    version = 1,
+
+    version = 2,
+
     exportSchema = true
 )
-abstract class VitaTrackDatabase : RoomDatabase() {
+abstract class VitaTrackDatabase :
+    RoomDatabase() {
 
-    abstract fun activityDao(): ActivityDao
+    abstract fun activityDao():
+            ActivityDao
+
+    abstract fun routineDao():
+            RoutineDao
 
     companion object {
 
@@ -24,7 +40,8 @@ abstract class VitaTrackDatabase : RoomDatabase() {
             "vitatrack.db"
 
         @Volatile
-        private var INSTANCE: VitaTrackDatabase? = null
+        private var INSTANCE:
+                VitaTrackDatabase? = null
 
         fun getInstance(
             context: Context
@@ -33,12 +50,21 @@ abstract class VitaTrackDatabase : RoomDatabase() {
             return INSTANCE ?: synchronized(this) {
 
                 INSTANCE ?: Room.databaseBuilder(
+
                     context.applicationContext,
+
                     VitaTrackDatabase::class.java,
+
                     DATABASE_NAME
+
                 )
+                    .addMigrations(
+                        DatabaseMigrations.MIGRATION_1_2
+                    )
                     .build()
+
                     .also { database ->
+
                         INSTANCE = database
                     }
             }
