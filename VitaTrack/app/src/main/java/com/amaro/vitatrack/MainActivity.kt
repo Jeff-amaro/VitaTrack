@@ -14,8 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.rememberNavController
 import com.amaro.vitatrack.core.designsystem.ThemeViewModel
-import com.amaro.vitatrack.feature.home.HomeScreen
+import com.amaro.vitatrack.core.navigation.VitaNavHost
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
 class MainActivity : ComponentActivity() {
@@ -53,19 +54,22 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkMode
             ) {
 
+                val navController = rememberNavController()
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor =
                         MaterialTheme.colorScheme.background
                 ) { innerPadding ->
 
-                    HomeScreen(
-                        modifier =
-                            Modifier.padding(innerPadding),
+                    VitaNavHost(
+                        navController = navController,
                         darkMode = darkMode,
                         onThemeChange =
                             themeViewModel::setDarkMode,
-                        themeError = themeError
+                        themeError = themeError,
+                        modifier =
+                            Modifier.padding(innerPadding)
                     )
                 }
             }
