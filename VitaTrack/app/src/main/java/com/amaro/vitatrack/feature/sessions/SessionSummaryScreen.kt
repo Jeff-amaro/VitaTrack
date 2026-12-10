@@ -37,8 +37,7 @@ fun SessionSummaryScreen(
     modifier: Modifier = Modifier
 ) {
 
-    val session =
-        uiState.pendingSession ?: return
+    val session = uiState.pendingSession ?: return
 
     var showConfirmation by rememberSaveable {
         mutableStateOf(false)
@@ -59,25 +58,33 @@ fun SessionSummaryScreen(
 
     BackHandler(enabled = true) {
 
-        if (!uiState.isSaving) {
+        if (!uiState.isBusy) {
             onBack()
         }
     }
 
-    if (showConfirmation && !uiState.isSaving) {
+    if (showConfirmation && !uiState.isBusy) {
 
         AlertDialog(
             onDismissRequest = {
                 showConfirmation = false
             },
             title = {
-
-                Text("¿Guardar sesión?")
+                Text(
+                    if (uiState.isEditing) {
+                        "¿Guardar cambios?"
+                    } else {
+                        "¿Guardar sesión?"
+                    }
+                )
             },
             text = {
-
                 Text(
-                    "El registro se almacenará en tu dispositivo junto con las actividades y observaciones ingresadas."
+                    if (uiState.isEditing) {
+                        "Se actualizará el registro existente."
+                    } else {
+                        "El registro se almacenará en tu dispositivo."
+                    }
                 )
             },
             confirmButton = {
@@ -85,12 +92,10 @@ fun SessionSummaryScreen(
                 TextButton(
                     enabled = uiState.canSave,
                     onClick = {
-
                         showConfirmation = false
                         onSave()
                     }
                 ) {
-
                     Text("Guardar")
                 }
             },
@@ -98,11 +103,9 @@ fun SessionSummaryScreen(
 
                 TextButton(
                     onClick = {
-
                         showConfirmation = false
                     }
                 ) {
-
                     Text("Cancelar")
                 }
             }
@@ -130,21 +133,24 @@ fun SessionSummaryScreen(
             ) {
 
                 TextButton(
-                    enabled = !uiState.isSaving,
+                    enabled = !uiState.isBusy,
                     onClick = onBack
                 ) {
-
                     Text("← Volver al formulario")
                 }
 
                 Text(
-                    text = "Resumen de sesión",
+                    text = if (uiState.isEditing) {
+                        "Resumen de cambios"
+                    } else {
+                        "Resumen de sesión"
+                    },
                     style =
                         MaterialTheme.typography.headlineLarge
                 )
 
                 Text(
-                    text = "Revisa tu registro antes de guardarlo.",
+                    text = "Revisa la información antes de guardarla.",
                     style =
                         MaterialTheme.typography.bodyMedium,
                     color =
@@ -185,23 +191,19 @@ fun SessionSummaryScreen(
                     SessionSummaryField(
                         label = "Origen",
                         value = if (session.hasRoutine) {
-
                             uiState.sourceRoutine?.name
                                 ?: "Registro desde una rutina"
-
                         } else {
-
                             "Registro individual"
                         }
                     )
 
                     SessionSummaryField(
                         label = "Duración registrada",
-                        value = session.durationMinutes?.let {
-
-                            "$it minutos"
-
-                        } ?: "No especificada"
+                        value =
+                            session.durationMinutes?.let {
+                                "$it minutos"
+                            } ?: "No especificada"
                     )
                 }
             }
@@ -246,13 +248,10 @@ fun SessionSummaryScreen(
                             Text(
                                 text = "${index + 1}.",
                                 style =
-                                    MaterialTheme.typography.labelLarge,
-                                color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    MaterialTheme.typography.labelLarge
                             )
 
                             if (exercise != null) {
-
                                 ExerciseCategoryIcon(
                                     category = exercise.category
                                 )
@@ -260,11 +259,7 @@ fun SessionSummaryScreen(
 
                             Column(
                                 modifier =
-                                    Modifier.weight(1f),
-                                verticalArrangement =
-                                    Arrangement.spacedBy(
-                                        VitaDimensions.spaceExtraSmall
-                                    )
+                                    Modifier.weight(1f)
                             ) {
 
                                 Text(
@@ -275,8 +270,9 @@ fun SessionSummaryScreen(
                                 )
 
                                 Text(
-                                    text = exercise?.category?.label
-                                        ?: exerciseId,
+                                    text =
+                                        exercise?.category?.label
+                                            ?: exerciseId,
                                     style =
                                         MaterialTheme.typography.bodySmall,
                                     color =
@@ -289,11 +285,7 @@ fun SessionSummaryScreen(
                             index <
                             session.exerciseIds.lastIndex
                         ) {
-
-                            HorizontalDivider(
-                                color =
-                                    MaterialTheme.colorScheme.outlineVariant
-                            )
+                            HorizontalDivider()
                         }
                     }
                 }
@@ -304,30 +296,12 @@ fun SessionSummaryScreen(
 
             VitaCard {
 
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            VitaDimensions.spaceMedium
-                        )
-                ) {
-
-                    Text(
-                        text = "Observaciones",
-                        style =
-                            MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(
-                        text = session.notes.ifBlank {
-
-                            "Sin observaciones"
-                        },
-                        style =
-                            MaterialTheme.typography.bodyMedium,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                SessionSummaryField(
+                    label = "Observaciones",
+                    value = session.notes.ifBlank {
+                        "Sin observaciones"
+                    }
+                )
             }
         }
 
@@ -345,25 +319,15 @@ fun SessionSummaryScreen(
                     ) {
 
                         Text(
-                            text = "No se pudo guardar",
-                            style =
-                                MaterialTheme.typography.titleMedium,
+                            text = error,
                             color =
                                 MaterialTheme.colorScheme.error
                         )
 
                         Text(
-                            text = error,
+                            text = "Tu registro sigue disponible. Puedes reintentar el guardado.",
                             style =
-                                MaterialTheme.typography.bodyMedium
-                        )
-
-                        Text(
-                            text = "Tu registro sigue disponible. Puedes volver a intentar guardarlo.",
-                            style =
-                                MaterialTheme.typography.bodySmall,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.typography.bodySmall
                         )
                     }
                 }
@@ -375,13 +339,11 @@ fun SessionSummaryScreen(
             item {
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        Modifier.fillMaxWidth(),
                     horizontalArrangement =
-                        Arrangement.Center,
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                        Arrangement.Center
                 ) {
-
                     CircularProgressIndicator()
                 }
             }
@@ -397,7 +359,7 @@ fun SessionSummaryScreen(
             ) {
 
                 Text(
-                    text = "Tu información se almacenará localmente en este dispositivo.",
+                    text = "La información se almacenará localmente en este dispositivo.",
                     style =
                         MaterialTheme.typography.bodySmall,
                     color =
@@ -405,24 +367,26 @@ fun SessionSummaryScreen(
                 )
 
                 VitaButton(
-                    text = if (uiState.isSaving) {
+                    text = when {
 
-                        "Guardando..."
+                        uiState.isSaving ->
+                            "Guardando..."
 
-                    } else {
+                        uiState.isEditing ->
+                            "Guardar cambios"
 
-                        "Guardar sesión"
+                        else ->
+                            "Guardar sesión"
                     },
                     enabled = uiState.canSave,
                     onClick = {
-
                         showConfirmation = true
                     }
                 )
 
                 VitaOutlinedButton(
                     text = "Volver al formulario",
-                    enabled = !uiState.isSaving,
+                    enabled = !uiState.isBusy,
                     onClick = onBack
                 )
             }

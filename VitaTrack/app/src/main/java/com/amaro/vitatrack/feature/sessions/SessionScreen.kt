@@ -13,9 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
@@ -32,10 +29,6 @@ fun SessionScreen(
 
     val uiState by viewModel.uiState
         .collectAsStateWithLifecycle()
-
-    var showHistory by rememberSaveable {
-        mutableStateOf(false)
-    }
 
     when {
 
@@ -79,7 +72,7 @@ fun SessionScreen(
             )
         }
 
-        showHistory -> {
+        uiState.isHistoryOpen -> {
 
             SessionHistoryScreen(
                 uiState = uiState,
@@ -87,9 +80,18 @@ fun SessionScreen(
                     viewModel::retryLoading,
                 onRetryCatalog =
                     viewModel::retryCatalog,
-                onBack = {
-                    showHistory = false
-                },
+                onEdit =
+                    viewModel::startEditing,
+                onDeleteRequest =
+                    viewModel::requestDelete,
+                onDeleteConfirm =
+                    viewModel::confirmDelete,
+                onDeleteCancel =
+                    viewModel::cancelDelete,
+                onClearSuccessMessage =
+                    viewModel::clearSuccessMessage,
+                onBack =
+                    viewModel::closeHistory,
                 modifier = modifier
             )
         }
@@ -98,7 +100,9 @@ fun SessionScreen(
 
             BackHandler(enabled = true) {
 
-                onBackToLibrary()
+                if (!uiState.isBusy) {
+                    onBackToLibrary()
+                }
             }
 
             SessionStartScreen(
@@ -115,9 +119,8 @@ fun SessionScreen(
                     viewModel::retryLoading,
                 onClearSuccessMessage =
                     viewModel::clearSuccessMessage,
-                onOpenHistory = {
-                    showHistory = true
-                },
+                onOpenHistory =
+                    viewModel::openHistory,
                 modifier = modifier
             )
         }
@@ -188,36 +191,18 @@ private fun SessionStartScreen(
 
                 VitaCard {
 
-                    Column(
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceSmall
-                            )
+                    Text(
+                        text = message,
+                        style =
+                            MaterialTheme.typography.titleMedium,
+                        color =
+                            MaterialTheme.colorScheme.primary
+                    )
+
+                    TextButton(
+                        onClick = onClearSuccessMessage
                     ) {
-
-                        Text(
-                            text = message,
-                            style =
-                                MaterialTheme.typography.titleMedium,
-                            color =
-                                MaterialTheme.colorScheme.primary
-                        )
-
-                        Text(
-                            text = "Tu información se ha guardado en este dispositivo.",
-                            style =
-                                MaterialTheme.typography.bodyMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        TextButton(
-                            onClick =
-                                onClearSuccessMessage
-                        ) {
-
-                            Text("Cerrar")
-                        }
+                        Text("Cerrar")
                     }
                 }
             }
@@ -279,11 +264,7 @@ private fun SessionStartScreen(
 
                         uiState.isLoading -> {
 
-                            Text(
-                                text = "Cargando registros...",
-                                style =
-                                    MaterialTheme.typography.bodySmall
-                            )
+                            Text("Cargando registros...")
                         }
 
                         uiState.loadError != null -> {
@@ -297,6 +278,7 @@ private fun SessionStartScreen(
 
                             VitaOutlinedButton(
                                 text = "Reintentar registros",
+                                enabled = !uiState.isBusy,
                                 onClick = onRetryLoading
                             )
                         }
@@ -304,29 +286,21 @@ private fun SessionStartScreen(
                         uiState.isEmpty -> {
 
                             Text(
-                                text = "Todavía no tienes sesiones guardadas.",
-                                style =
-                                    MaterialTheme.typography.bodyMedium,
-                                color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Todavía no tienes sesiones guardadas."
                             )
                         }
 
                         else -> {
 
                             Text(
-                                text = "Consulta tus sesiones anteriores y sus detalles.",
-                                style =
-                                    MaterialTheme.typography.bodyMedium,
-                                color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Consulta y administra tus registros anteriores."
                             )
                         }
                     }
 
                     VitaOutlinedButton(
                         text = "Ver historial",
-                        enabled = !uiState.isSaving,
+                        enabled = !uiState.isBusy,
                         onClick = onOpenHistory
                     )
                 }
@@ -336,7 +310,6 @@ private fun SessionStartScreen(
         if (uiState.isCatalogLoading) {
 
             item {
-
                 CircularProgressIndicator()
             }
         }
@@ -347,24 +320,17 @@ private fun SessionStartScreen(
 
                 VitaCard {
 
-                    Column(
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceMedium
-                            )
-                    ) {
+                    Text(
+                        text = error,
+                        color =
+                            MaterialTheme.colorScheme.error
+                    )
 
-                        Text(
-                            text = error,
-                            color =
-                                MaterialTheme.colorScheme.error
-                        )
-
-                        VitaOutlinedButton(
-                            text = "Reintentar catálogo",
-                            onClick = onRetryCatalog
-                        )
-                    }
+                    VitaOutlinedButton(
+                        text = "Reintentar catálogo",
+                        enabled = !uiState.isBusy,
+                        onClick = onRetryCatalog
+                    )
                 }
             }
         }
@@ -383,7 +349,6 @@ private fun SessionStartScreen(
             uiState.isRoutinesLoading -> {
 
                 item {
-
                     CircularProgressIndicator()
                 }
             }
@@ -394,25 +359,18 @@ private fun SessionStartScreen(
 
                     VitaCard {
 
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceMedium
-                                )
-                        ) {
+                        Text(
+                            text =
+                                uiState.routinesError.orEmpty(),
+                            color =
+                                MaterialTheme.colorScheme.error
+                        )
 
-                            Text(
-                                text =
-                                    uiState.routinesError.orEmpty(),
-                                color =
-                                    MaterialTheme.colorScheme.error
-                            )
-
-                            VitaOutlinedButton(
-                                text = "Reintentar rutinas",
-                                onClick = onRetryRoutines
-                            )
-                        }
+                        VitaOutlinedButton(
+                            text = "Reintentar rutinas",
+                            enabled = !uiState.isBusy,
+                            onClick = onRetryRoutines
+                        )
                     }
                 }
             }
@@ -462,9 +420,7 @@ private fun SessionStartScreen(
                                     MaterialTheme.typography.titleMedium
                             )
 
-                            if (
-                                routine.description.isNotBlank()
-                            ) {
+                            if (routine.description.isNotBlank()) {
 
                                 Text(
                                     text = routine.description,
@@ -480,7 +436,6 @@ private fun SessionStartScreen(
                                 enabled =
                                     uiState.canStartSession,
                                 onClick = {
-
                                     onStartFromRoutine(
                                         routine.id
                                     )

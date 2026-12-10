@@ -65,7 +65,7 @@ fun SessionFormScreen(
 
     val requestCancel: () -> Unit = {
 
-        if (!uiState.isSaving) {
+        if (!uiState.isBusy) {
 
             if (uiState.hasDraft) {
                 showDiscardDialog = true
@@ -86,15 +86,14 @@ fun SessionFormScreen(
                 showDiscardDialog = false
             },
             title = {
-                Text("¿Descartar registro?")
+                Text("¿Descartar cambios?")
             },
             text = {
                 Text(
-                    "Los datos que todavía no guardaste se perderán."
+                    "Los cambios que todavía no guardaste se perderán."
                 )
             },
             confirmButton = {
-
                 TextButton(
                     onClick = {
                         showDiscardDialog = false
@@ -105,7 +104,6 @@ fun SessionFormScreen(
                 }
             },
             dismissButton = {
-
                 TextButton(
                     onClick = {
                         showDiscardDialog = false
@@ -143,19 +141,33 @@ fun SessionFormScreen(
 
                 TextButton(
                     onClick = requestCancel,
-                    enabled = !uiState.isSaving
+                    enabled = !uiState.isBusy
                 ) {
-                    Text("← Volver a sesiones")
+                    Text(
+                        if (uiState.isEditing) {
+                            "← Volver al historial"
+                        } else {
+                            "← Volver a sesiones"
+                        }
+                    )
                 }
 
                 Text(
-                    text = "Registrar sesión",
+                    text = if (uiState.isEditing) {
+                        "Editar sesión"
+                    } else {
+                        "Registrar sesión"
+                    },
                     style =
                         MaterialTheme.typography.headlineLarge
                 )
 
                 Text(
-                    text = "Registra las actividades que realizaste.",
+                    text = if (uiState.isEditing) {
+                        "Corrige la información de tu registro."
+                    } else {
+                        "Registra las actividades que realizaste."
+                    },
                     style =
                         MaterialTheme.typography.bodyMedium,
                     color =
@@ -187,82 +199,104 @@ fun SessionFormScreen(
                             MaterialTheme.typography.labelLarge
                     )
 
-                    Box(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    if (uiState.isEditing) {
 
-                        VitaOutlinedButton(
-                            text = uiState.sourceRoutine?.name
-                                ?: "Registro individual",
-                            enabled = uiState.formEnabled,
-                            onClick = {
-                                routineMenuExpanded = true
-                            }
+                        Text(
+                            text =
+                                uiState.sourceRoutine?.name
+                                    ?: if (
+                                        uiState.sourceRoutineId != null
+                                    ) {
+                                        "Registro desde una rutina"
+                                    } else {
+                                        "Registro individual"
+                                    }
                         )
 
-                        DropdownMenu(
-                            expanded = routineMenuExpanded,
-                            onDismissRequest = {
-                                routineMenuExpanded = false
-                            }
+                        Text(
+                            text = "Se conserva el origen del registro.",
+                            style =
+                                MaterialTheme.typography.bodySmall,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                    } else {
+
+                        Box(
+                            modifier = Modifier.fillMaxWidth()
                         ) {
 
-                            DropdownMenuItem(
-                                text = {
-                                    Text("Registro individual")
-                                },
+                            VitaOutlinedButton(
+                                text =
+                                    uiState.sourceRoutine?.name
+                                        ?: "Registro individual",
+                                enabled = uiState.formEnabled,
                                 onClick = {
-                                    routineMenuExpanded = false
-                                    onRoutineChange(null)
+                                    routineMenuExpanded = true
                                 }
                             )
 
-                            if (!uiState.isRoutinesLoading &&
-                                uiState.routinesError == null
+                            DropdownMenu(
+                                expanded = routineMenuExpanded,
+                                onDismissRequest = {
+                                    routineMenuExpanded = false
+                                }
                             ) {
 
-                                uiState.routines.forEach {
-                                        routine ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text("Registro individual")
+                                    },
+                                    onClick = {
+                                        routineMenuExpanded = false
+                                        onRoutineChange(null)
+                                    }
+                                )
 
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(routine.name)
-                                        },
-                                        onClick = {
-                                            routineMenuExpanded =
-                                                false
+                                if (
+                                    !uiState.isRoutinesLoading &&
+                                    uiState.routinesError == null
+                                ) {
 
-                                            onRoutineChange(
-                                                routine.id
-                                            )
-                                        }
-                                    )
+                                    uiState.routines.forEach {
+                                            routine ->
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(routine.name)
+                                            },
+                                            onClick = {
+                                                routineMenuExpanded =
+                                                    false
+
+                                                onRoutineChange(
+                                                    routine.id
+                                                )
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    if (uiState.isRoutinesLoading) {
+                        if (uiState.isRoutinesLoading) {
+                            Text("Cargando rutinas...")
+                        }
 
-                        Text(
-                            text = "Cargando rutinas...",
-                            style =
-                                MaterialTheme.typography.bodySmall
-                        )
-                    }
+                        uiState.routinesError?.let { error ->
 
-                    uiState.routinesError?.let { error ->
+                            Text(
+                                text = error,
+                                color =
+                                    MaterialTheme.colorScheme.error
+                            )
 
-                        Text(
-                            text = error,
-                            color =
-                                MaterialTheme.colorScheme.error
-                        )
-
-                        VitaOutlinedButton(
-                            text = "Reintentar rutinas",
-                            onClick = onRetryRoutines
-                        )
+                            VitaOutlinedButton(
+                                text = "Reintentar rutinas",
+                                onClick = onRetryRoutines
+                            )
+                        }
                     }
 
                     VitaTextField(
@@ -286,7 +320,8 @@ fun SessionFormScreen(
                         label = "Duración registrada (opcional)",
                         placeholder = "Minutos",
                         enabled = uiState.formEnabled,
-                        isError = uiState.durationError != null,
+                        isError =
+                            uiState.durationError != null,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number
                         ),
@@ -307,39 +342,14 @@ fun SessionFormScreen(
                     )
             ) {
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment =
-                        Alignment.CenterVertically
-                ) {
-
-                    Text(
-                        text = "Actividades realizadas",
-                        modifier = Modifier.weight(1f),
-                        style =
-                            MaterialTheme.typography.titleLarge
-                    )
-
-                    Text(
-                        text = "${uiState.selectedExerciseCount} seleccionadas",
-                        style =
-                            MaterialTheme.typography.labelMedium,
-                        color =
-                            MaterialTheme.colorScheme.primary
-                    )
-                }
+                Text(
+                    text = "Actividades realizadas",
+                    style =
+                        MaterialTheme.typography.titleLarge
+                )
 
                 Text(
-                    text = if (
-                        uiState.sourceRoutine != null
-                    ) {
-
-                        "Los ejercicios de tu rutina aparecen primero. Selecciona únicamente los que realizaste."
-
-                    } else {
-
-                        "Selecciona las actividades que quieras registrar."
-                    },
+                    text = "Selecciona únicamente las actividades realizadas.",
                     style =
                         MaterialTheme.typography.bodyMedium,
                     color =
@@ -355,6 +365,75 @@ fun SessionFormScreen(
                         onClick = onClearExercises
                     ) {
                         Text("Limpiar selección")
+                    }
+                }
+
+                uiState.exercisesError?.let { error ->
+
+                    Text(
+                        text = error,
+                        style =
+                            MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+
+        if (uiState.unavailableSelectedIds.isNotEmpty()) {
+
+            item {
+
+                VitaCard {
+
+                    Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(
+                                VitaDimensions.spaceSmall
+                            )
+                    ) {
+
+                        Text(
+                            text = "Referencias anteriores",
+                            style =
+                                MaterialTheme.typography.titleMedium
+                        )
+
+                        Text(
+                            text = "Estas actividades no están disponibles en el catálogo actual.",
+                            style =
+                                MaterialTheme.typography.bodySmall
+                        )
+
+                        uiState.unavailableSelectedIds.forEach {
+                                exerciseId ->
+
+                            Row(
+                                modifier =
+                                    Modifier.fillMaxWidth(),
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+
+                                Text(
+                                    text = exerciseId,
+                                    modifier =
+                                        Modifier.weight(1f)
+                                )
+
+                                TextButton(
+                                    enabled = uiState.formEnabled,
+                                    onClick = {
+                                        onExerciseToggle(
+                                            exerciseId
+                                        )
+                                    }
+                                ) {
+                                    Text("Quitar")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -375,24 +454,17 @@ fun SessionFormScreen(
 
                     VitaCard {
 
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceMedium
-                                )
-                        ) {
+                        Text(
+                            text =
+                                uiState.catalogError.orEmpty(),
+                            color =
+                                MaterialTheme.colorScheme.error
+                        )
 
-                            Text(
-                                text = uiState.catalogError.orEmpty(),
-                                color =
-                                    MaterialTheme.colorScheme.error
-                            )
-
-                            VitaOutlinedButton(
-                                text = "Reintentar catálogo",
-                                onClick = onRetryCatalog
-                            )
-                        }
+                        VitaOutlinedButton(
+                            text = "Reintentar catálogo",
+                            onClick = onRetryCatalog
+                        )
                     }
                 }
             }
@@ -400,7 +472,6 @@ fun SessionFormScreen(
             uiState.selectableExercises.isEmpty() -> {
 
                 item {
-
                     Text("No hay ejercicios disponibles.")
                 }
             }
@@ -489,14 +560,18 @@ fun SessionFormScreen(
             ) {
 
                 VitaButton(
-                    text = "Ver resumen",
+                    text = if (uiState.isEditing) {
+                        "Revisar cambios"
+                    } else {
+                        "Ver resumen"
+                    },
                     enabled = uiState.canReview,
                     onClick = onReview
                 )
 
                 VitaOutlinedButton(
                     text = "Cancelar",
-                    enabled = !uiState.isSaving,
+                    enabled = !uiState.isBusy,
                     onClick = requestCancel
                 )
             }

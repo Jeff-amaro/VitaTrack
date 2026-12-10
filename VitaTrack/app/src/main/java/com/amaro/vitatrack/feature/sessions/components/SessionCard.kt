@@ -27,6 +27,9 @@ import java.util.Date
 fun SessionCard(
     session: ExerciseSession,
     availableExercises: List<Exercise>,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    actionsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
 
@@ -35,9 +38,7 @@ fun SessionCard(
     }
 
     val exercisesById =
-        availableExercises.associateBy {
-            it.id
-        }
+        availableExercises.associateBy { it.id }
 
     val formattedDate =
         DateFormat.getDateTimeInstance(
@@ -82,19 +83,17 @@ fun SessionCard(
                     MaterialTheme.colorScheme.primary
             )
 
-            HorizontalDivider(
-                color =
-                    MaterialTheme.colorScheme.outlineVariant
-            )
+            HorizontalDivider()
 
             TextButton(
+                enabled = actionsEnabled,
                 onClick = {
                     expanded = !expanded
                 }
             ) {
 
                 Text(
-                    text = if (expanded) {
+                    if (expanded) {
                         "Ocultar detalles"
                     } else {
                         "Ver detalles"
@@ -129,9 +128,7 @@ fun SessionCard(
                         Text(
                             text = "${index + 1}.",
                             style =
-                                MaterialTheme.typography.labelMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.typography.labelMedium
                         )
 
                         if (exercise != null) {
@@ -142,11 +139,8 @@ fun SessionCard(
                         }
 
                         Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceExtraSmall
-                                )
+                            modifier =
+                                Modifier.weight(1f)
                         ) {
 
                             Text(
@@ -168,13 +162,10 @@ fun SessionCard(
                     }
 
                     if (
-                        index < session.exerciseIds.lastIndex
+                        index <
+                        session.exerciseIds.lastIndex
                     ) {
-
-                        HorizontalDivider(
-                            color =
-                                MaterialTheme.colorScheme.outlineVariant
-                        )
+                        HorizontalDivider()
                     }
                 }
 
@@ -189,11 +180,7 @@ fun SessionCard(
                 Text(
                     text = session.durationMinutes?.let {
                         "$it minutos"
-                    } ?: "No especificada",
-                    style =
-                        MaterialTheme.typography.bodyMedium,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } ?: "No especificada"
                 )
 
                 HorizontalDivider()
@@ -213,6 +200,39 @@ fun SessionCard(
                     color =
                         MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+
+                TextButton(
+                    onClick = onEdit,
+                    enabled = actionsEnabled
+                ) {
+                    Text("Editar")
+                }
+
+                TextButton(
+                    onClick = onDelete,
+                    enabled = actionsEnabled
+                ) {
+
+                    Text(
+                        text = "Eliminar",
+                        color = if (actionsEnabled) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                                .copy(alpha = 0.38f)
+                        }
+                    )
+                }
             }
         }
     }

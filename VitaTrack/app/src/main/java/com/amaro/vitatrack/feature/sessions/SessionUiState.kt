@@ -6,49 +6,36 @@ import com.amaro.vitatrack.domain.model.ExerciseSession
 import com.amaro.vitatrack.domain.validation.SessionValidator
 
 data class SessionUiState(
-
     val sessions: List<ExerciseSession> = emptyList(),
-
     val routines: List<ExerciseRoutine> = emptyList(),
-
     val availableExercises: List<Exercise> = emptyList(),
 
     val title: String = "",
-
     val notes: String = "",
-
     val durationInput: String = "",
-
     val sourceRoutine: ExerciseRoutine? = null,
-
     val selectedExerciseIds: List<String> = emptyList(),
-
     val recordedAtMillis: Long = 0L,
 
+    val editingSession: ExerciseSession? = null,
+    val sessionToDelete: ExerciseSession? = null,
     val pendingSession: ExerciseSession? = null,
-
     val lastSavedSessionId: Long? = null,
 
+    val isHistoryOpen: Boolean = false,
     val isFormOpen: Boolean = false,
-
     val isLoading: Boolean = true,
-
     val isRoutinesLoading: Boolean = true,
-
     val isCatalogLoading: Boolean = true,
-
     val isSaving: Boolean = false,
+    val isDeleting: Boolean = false,
 
     val loadError: String? = null,
-
     val routinesError: String? = null,
-
     val catalogError: String? = null,
-
     val saveError: String? = null,
-
+    val deleteError: String? = null,
     val successMessage: String? = null
-
 ) {
 
     val totalSessions: Int
@@ -57,11 +44,25 @@ data class SessionUiState(
     val selectedExerciseCount: Int
         get() = selectedExerciseIds.size
 
+    val isEditing: Boolean
+        get() = editingSession != null
+
+    val isBusy: Boolean
+        get() = isSaving || isDeleting
+
     val isSummaryOpen: Boolean
         get() = pendingSession != null
 
     val sourceRoutineId: Long?
-        get() = sourceRoutine?.id
+        get() {
+            val original = editingSession
+
+            return if (original != null) {
+                original.sourceRoutineId
+            } else {
+                sourceRoutine?.id
+            }
+        }
 
     val isEmpty: Boolean
         get() = !isLoading &&
@@ -72,23 +73,46 @@ data class SessionUiState(
         get() = !isCatalogLoading &&
                 catalogError == null
 
+    val canManageSessions: Boolean
+        get() = !isBusy &&
+                !isFormOpen &&
+                !isLoading &&
+                loadError == null &&
+                sessionToDelete == null
+
     val canStartSession: Boolean
         get() = !isFormOpen &&
-                !isSaving &&
+                !isBusy &&
+                sessionToDelete == null &&
                 catalogAvailable &&
                 availableExercises.isNotEmpty()
 
     val formEnabled: Boolean
         get() = isFormOpen &&
-                !isSaving &&
-                !isSummaryOpen
+                !isBusy &&
+                !isSummaryOpen &&
+                sessionToDelete == null
 
     val hasDraft: Boolean
-        get() = title.isNotBlank() ||
-                notes.isNotBlank() ||
-                durationInput.isNotBlank() ||
-                selectedExerciseIds.isNotEmpty() ||
-                sourceRoutine != null
+        get() {
+            val original = editingSession
+
+            return if (original != null) {
+                title != original.title ||
+                        notes != original.notes ||
+                        durationInput !=
+                        original.durationMinutes
+                            ?.toString().orEmpty() ||
+                        selectedExerciseIds !=
+                        original.exerciseIds
+            } else {
+                title.isNotEmpty() ||
+                        notes.isNotEmpty() ||
+                        durationInput.isNotEmpty() ||
+                        selectedExerciseIds.isNotEmpty() ||
+                        sourceRoutine != null
+            }
+        }
 
     val durationMinutes: Int?
         get() = durationInput.trim().toIntOrNull()
@@ -101,7 +125,6 @@ data class SessionUiState(
 
     val durationError: String?
         get() {
-
             if (durationInput.isBlank()) {
                 return null
             }
@@ -114,9 +137,29 @@ data class SessionUiState(
             )
         }
 
+    val newExerciseIds: List<String>
+        get() {
+            val originalIds =
+                editingSession?.exerciseIds
+                    .orEmpty().toSet()
+
+            return selectedExerciseIds.filterNot {
+                it in originalIds
+            }
+        }
+
+    val unavailableSelectedIds: List<String>
+        get() {
+            val availableIds =
+                availableExercises.map { it.id }.toSet()
+
+            return selectedExerciseIds.filterNot {
+                it in availableIds
+            }
+        }
+
     val exercisesError: String?
         get() {
-
             val validationError =
                 SessionValidator.validateExercises(
                     selectedExerciseIds
@@ -126,23 +169,22 @@ data class SessionUiState(
                 return validationError
             }
 
-            if (!catalogAvailable) return null
+            if (newExerciseIds.isEmpty()) return null
+
+            if (!catalogAvailable) {
+                return "El catálogo no está disponible"
+            }
 
             val availableIds =
-                availableExercises.map {
-                    it.id
-                }.toSet()
+                availableExercises.map { it.id }.toSet()
 
             return if (
-                selectedExerciseIds.any {
+                newExerciseIds.any {
                     it !in availableIds
                 }
             ) {
-
                 "Hay ejercicios que no están disponibles"
-
             } else {
-
                 null
             }
         }
@@ -155,22 +197,20 @@ data class SessionUiState(
 
     val canReview: Boolean
         get() = formEnabled &&
-                catalogAvailable &&
                 recordedAtMillis > 0L &&
-                validationError == null
+                validationError == null &&
+                (catalogAvailable ||
+                        (isEditing && newExerciseIds.isEmpty()))
 
     val canSave: Boolean
         get() = isFormOpen &&
                 pendingSession != null &&
-                !isSaving
+                !isBusy
 
     val selectedExercises: List<Exercise>
         get() {
-
             val exercisesById =
-                availableExercises.associateBy {
-                    it.id
-                }
+                availableExercises.associateBy { it.id }
 
             return selectedExerciseIds.mapNotNull {
                 exercisesById[it]
@@ -179,15 +219,12 @@ data class SessionUiState(
 
     val selectableExercises: List<Exercise>
         get() {
-
             val routineIds =
                 sourceRoutine?.exerciseIds
                     ?: return availableExercises
 
             val exercisesById =
-                availableExercises.associateBy {
-                    it.id
-                }
+                availableExercises.associateBy { it.id }
 
             val routineExercises =
                 routineIds.mapNotNull {
@@ -205,7 +242,6 @@ data class SessionUiState(
     fun isExerciseSelected(
         exerciseId: String
     ): Boolean {
-
         return exerciseId in selectedExerciseIds
     }
 }

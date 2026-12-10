@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.DialogProperties
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
@@ -27,12 +29,115 @@ fun SessionHistoryScreen(
     uiState: SessionUiState,
     onRetry: () -> Unit,
     onRetryCatalog: () -> Unit,
+    onEdit: (Long) -> Unit,
+    onDeleteRequest: (Long) -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteCancel: () -> Unit,
+    onClearSuccessMessage: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
     BackHandler(enabled = true) {
-        onBack()
+
+        when {
+
+            uiState.isBusy -> Unit
+
+            uiState.sessionToDelete != null ->
+                onDeleteCancel()
+
+            else ->
+                onBack()
+        }
+    }
+
+    uiState.sessionToDelete?.let { session ->
+
+        AlertDialog(
+            onDismissRequest = {
+
+                if (!uiState.isDeleting) {
+                    onDeleteCancel()
+                }
+            },
+            title = {
+                Text("¿Eliminar sesión?")
+            },
+            text = {
+
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(
+                            VitaDimensions.spaceMedium
+                        )
+                ) {
+
+                    Text(
+                        "Se eliminará el registro \"${session.title}\"."
+                    )
+
+                    Text(
+                        text = "La rutina original y los demás registros se conservarán.",
+                        style =
+                            MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Text(
+                        text = "Esta acción no se puede deshacer.",
+                        style =
+                            MaterialTheme.typography.bodySmall
+                    )
+
+                    uiState.deleteError?.let { error ->
+
+                        Text(
+                            text = error,
+                            color =
+                                MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+
+                TextButton(
+                    enabled = !uiState.isDeleting,
+                    onClick = onDeleteConfirm
+                ) {
+
+                    Text(
+                        text = if (uiState.isDeleting) {
+                            "Eliminando..."
+                        } else {
+                            "Eliminar"
+                        },
+                        color = if (uiState.isDeleting) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
+                }
+            },
+            dismissButton = {
+
+                TextButton(
+                    enabled = !uiState.isDeleting,
+                    onClick = onDeleteCancel
+                ) {
+                    Text("Cancelar")
+                }
+            },
+            properties = DialogProperties(
+                dismissOnBackPress =
+                    !uiState.isDeleting,
+                dismissOnClickOutside =
+                    !uiState.isDeleting
+            )
+        )
     }
 
     LazyColumn(
@@ -56,9 +161,11 @@ fun SessionHistoryScreen(
             ) {
 
                 TextButton(
+                    enabled =
+                        !uiState.isBusy &&
+                                uiState.sessionToDelete == null,
                     onClick = onBack
                 ) {
-
                     Text("← Volver a sesiones")
                 }
 
@@ -69,12 +176,35 @@ fun SessionHistoryScreen(
                 )
 
                 Text(
-                    text = "Consulta tus registros anteriores y sus observaciones.",
+                    text = "Consulta y administra tus registros anteriores.",
                     style =
                         MaterialTheme.typography.bodyMedium,
                     color =
                         MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        uiState.successMessage?.let { message ->
+
+            item {
+
+                VitaCard {
+
+                    Text(
+                        text = message,
+                        style =
+                            MaterialTheme.typography.titleMedium,
+                        color =
+                            MaterialTheme.colorScheme.primary
+                    )
+
+                    TextButton(
+                        onClick = onClearSuccessMessage
+                    ) {
+                        Text("Cerrar")
+                    }
+                }
             }
         }
 
@@ -89,7 +219,6 @@ fun SessionHistoryScreen(
                         contentAlignment =
                             Alignment.Center
                     ) {
-
                         CircularProgressIndicator()
                     }
                 }
@@ -117,11 +246,13 @@ fun SessionHistoryScreen(
                             )
 
                             Text(
-                                text = uiState.loadError.orEmpty()
+                                text =
+                                    uiState.loadError.orEmpty()
                             )
 
                             VitaOutlinedButton(
                                 text = "Reintentar",
+                                enabled = !uiState.isBusy,
                                 onClick = onRetry
                             )
                         }
@@ -157,13 +288,14 @@ fun SessionHistoryScreen(
                                 text = "Aquí aparecerán los registros que decidas guardar.",
                                 style =
                                     MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
                                 color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             VitaOutlinedButton(
                                 text = "Volver a sesiones",
+                                enabled = !uiState.isBusy,
                                 onClick = onBack
                             )
                         }
@@ -176,12 +308,7 @@ fun SessionHistoryScreen(
                 if (uiState.isCatalogLoading) {
 
                     item {
-
-                        Text(
-                            text = "Cargando información del catálogo...",
-                            style =
-                                MaterialTheme.typography.bodySmall
-                        )
+                        Text("Cargando catálogo...")
                     }
                 }
 
@@ -191,28 +318,21 @@ fun SessionHistoryScreen(
 
                         VitaCard {
 
-                            Column(
-                                verticalArrangement =
-                                    Arrangement.spacedBy(
-                                        VitaDimensions.spaceMedium
-                                    )
-                            ) {
+                            Text(
+                                text = error,
+                                color =
+                                    MaterialTheme.colorScheme.error
+                            )
 
-                                Text(
-                                    text = error,
-                                    color =
-                                        MaterialTheme.colorScheme.error
-                                )
+                            Text(
+                                text = "Tus sesiones siguen disponibles."
+                            )
 
-                                Text(
-                                    text = "Tus sesiones siguen disponibles."
-                                )
-
-                                VitaOutlinedButton(
-                                    text = "Reintentar catálogo",
-                                    onClick = onRetryCatalog
-                                )
-                            }
+                            VitaOutlinedButton(
+                                text = "Reintentar catálogo",
+                                enabled = !uiState.isBusy,
+                                onClick = onRetryCatalog
+                            )
                         }
                     }
                 }
@@ -236,13 +356,21 @@ fun SessionHistoryScreen(
 
                 items(
                     items = uiState.sessions,
-                    key = { session -> session.id }
+                    key = { it.id }
                 ) { session ->
 
                     SessionCard(
                         session = session,
                         availableExercises =
-                            uiState.availableExercises
+                            uiState.availableExercises,
+                        actionsEnabled =
+                            uiState.canManageSessions,
+                        onEdit = {
+                            onEdit(session.id)
+                        },
+                        onDelete = {
+                            onDeleteRequest(session.id)
+                        }
                     )
                 }
             }

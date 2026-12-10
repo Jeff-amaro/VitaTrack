@@ -18,13 +18,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class SessionViewModel(
-
     private val sessionRepository: SessionRepository,
-
     private val routineRepository: RoutineRepository,
-
     private val exerciseRepository: ExerciseRepository
-
 ) : ViewModel() {
 
     private val _uiState =
@@ -33,22 +29,17 @@ class SessionViewModel(
     val uiState = _uiState.asStateFlow()
 
     private var sessionsJob: Job? = null
-
     private var routinesJob: Job? = null
 
     init {
-
         loadExercises()
-
         observeSessions()
-
         observeRoutines()
     }
 
     private fun loadExercises() {
 
         _uiState.update {
-
             it.copy(
                 isCatalogLoading = true,
                 catalogError = null
@@ -61,7 +52,6 @@ class SessionViewModel(
                 exerciseRepository.getAll()
 
             _uiState.update {
-
                 it.copy(
                     availableExercises = exercises,
                     isCatalogLoading = false,
@@ -76,7 +66,6 @@ class SessionViewModel(
         } catch (_: Exception) {
 
             _uiState.update {
-
                 it.copy(
                     isCatalogLoading = false,
                     catalogError =
@@ -91,7 +80,6 @@ class SessionViewModel(
         sessionsJob?.cancel()
 
         _uiState.update {
-
             it.copy(
                 isLoading = true,
                 loadError = null
@@ -106,7 +94,6 @@ class SessionViewModel(
                     .collect { sessions ->
 
                         _uiState.update {
-
                             it.copy(
                                 sessions = sessions,
                                 isLoading = false,
@@ -122,7 +109,6 @@ class SessionViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         isLoading = false,
                         loadError =
@@ -138,7 +124,6 @@ class SessionViewModel(
         routinesJob?.cancel()
 
         _uiState.update {
-
             it.copy(
                 isRoutinesLoading = true,
                 routinesError = null
@@ -153,7 +138,6 @@ class SessionViewModel(
                     .collect { routines ->
 
                         _uiState.update {
-
                             it.copy(
                                 routines = routines,
                                 isRoutinesLoading = false,
@@ -169,7 +153,6 @@ class SessionViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         isRoutinesLoading = false,
                         routinesError =
@@ -185,7 +168,7 @@ class SessionViewModel(
         val state = _uiState.value
 
         if (state.isLoading ||
-            state.isSaving ||
+            state.isBusy ||
             state.loadError == null
         ) return
 
@@ -197,7 +180,7 @@ class SessionViewModel(
         val state = _uiState.value
 
         if (state.isRoutinesLoading ||
-            state.isSaving ||
+            state.isBusy ||
             state.routinesError == null
         ) return
 
@@ -209,11 +192,39 @@ class SessionViewModel(
         val state = _uiState.value
 
         if (state.isCatalogLoading ||
-            state.isSaving ||
+            state.isBusy ||
             state.catalogError == null
         ) return
 
         loadExercises()
+    }
+
+    fun openHistory() {
+
+        val state = _uiState.value
+
+        if (state.isBusy ||
+            state.isFormOpen ||
+            state.sessionToDelete != null
+        ) return
+
+        _uiState.update {
+            it.copy(isHistoryOpen = true)
+        }
+    }
+
+    fun closeHistory() {
+
+        val state = _uiState.value
+
+        if (state.isBusy ||
+            state.isFormOpen ||
+            state.sessionToDelete != null
+        ) return
+
+        _uiState.update {
+            it.copy(isHistoryOpen = false)
+        }
     }
 
     fun startCreating() {
@@ -221,9 +232,7 @@ class SessionViewModel(
         openForm(null)
     }
 
-    fun startFromRoutine(
-        routineId: Long
-    ) {
+    fun startFromRoutine(routineId: Long) {
 
         val state = _uiState.value
 
@@ -232,10 +241,9 @@ class SessionViewModel(
             state.routinesError != null
         ) return
 
-        val routine = state.routines
-            .firstOrNull {
-                it.id == routineId
-            } ?: return
+        val routine = state.routines.firstOrNull {
+            it.id == routineId
+        } ?: return
 
         openForm(routine)
     }
@@ -247,7 +255,6 @@ class SessionViewModel(
         if (!_uiState.value.canStartSession) return
 
         _uiState.update {
-
             it.copy(
                 title = routine?.name.orEmpty(),
                 notes = "",
@@ -256,8 +263,10 @@ class SessionViewModel(
                 selectedExerciseIds = emptyList(),
                 recordedAtMillis =
                     System.currentTimeMillis(),
+                editingSession = null,
                 pendingSession = null,
                 lastSavedSessionId = null,
+                isHistoryOpen = false,
                 isFormOpen = true,
                 saveError = null,
                 successMessage = null
@@ -265,13 +274,50 @@ class SessionViewModel(
         }
     }
 
-    fun onRoutineChange(
-        routineId: Long?
-    ) {
+    fun startEditing(sessionId: Long) {
 
         val state = _uiState.value
 
-        if (!state.formEnabled) return
+        if (!state.canManageSessions) return
+
+        val session = state.sessions.firstOrNull {
+            it.id == sessionId
+        } ?: return
+
+        val routine = state.routines.firstOrNull {
+            it.id == session.sourceRoutineId
+        }
+
+        _uiState.update {
+            it.copy(
+                title = session.title,
+                notes = session.notes,
+                durationInput =
+                    session.durationMinutes
+                        ?.toString().orEmpty(),
+                sourceRoutine = routine,
+                selectedExerciseIds =
+                    session.exerciseIds.toList(),
+                recordedAtMillis =
+                    session.recordedAtMillis,
+                editingSession = session,
+                pendingSession = null,
+                lastSavedSessionId = null,
+                isHistoryOpen = true,
+                isFormOpen = true,
+                saveError = null,
+                successMessage = null
+            )
+        }
+    }
+
+    fun onRoutineChange(routineId: Long?) {
+
+        val state = _uiState.value
+
+        if (!state.formEnabled ||
+            state.isEditing
+        ) return
 
         if (routineId == state.sourceRoutineId) return
 
@@ -290,23 +336,16 @@ class SessionViewModel(
             } ?: return
         }
 
-        val previousRoutineName =
-            state.sourceRoutine?.name
-
         val updatedTitle = if (
             state.title.isBlank() ||
-            state.title == previousRoutineName
+            state.title == state.sourceRoutine?.name
         ) {
-
             routine?.name.orEmpty()
-
         } else {
-
             state.title
         }
 
         _uiState.update {
-
             it.copy(
                 sourceRoutine = routine,
                 title = updatedTitle,
@@ -315,14 +354,11 @@ class SessionViewModel(
         }
     }
 
-    fun onTitleChange(
-        value: String
-    ) {
+    fun onTitleChange(value: String) {
 
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 title = value,
                 saveError = null
@@ -330,14 +366,11 @@ class SessionViewModel(
         }
     }
 
-    fun onNotesChange(
-        value: String
-    ) {
+    fun onNotesChange(value: String) {
 
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 notes = value,
                 saveError = null
@@ -345,14 +378,11 @@ class SessionViewModel(
         }
     }
 
-    fun onDurationChange(
-        value: String
-    ) {
+    fun onDurationChange(value: String) {
 
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 durationInput = value,
                 saveError = null
@@ -360,9 +390,7 @@ class SessionViewModel(
         }
     }
 
-    fun toggleExercise(
-        exerciseId: String
-    ) {
+    fun toggleExercise(exerciseId: String) {
 
         val state = _uiState.value
 
@@ -371,7 +399,13 @@ class SessionViewModel(
         val isSelected =
             state.isExerciseSelected(exerciseId)
 
+        val isHistorical =
+            state.editingSession?.containsExercise(
+                exerciseId
+            ) == true
+
         if (!isSelected &&
+            !isHistorical &&
             (
                     !state.catalogAvailable ||
                             state.availableExercises.none {
@@ -385,15 +419,11 @@ class SessionViewModel(
             val updatedIds = if (
                 exerciseId in it.selectedExerciseIds
             ) {
-
                 it.selectedExerciseIds.filterNot {
                         id -> id == exerciseId
                 }
-
             } else {
-
-                it.selectedExerciseIds +
-                        exerciseId
+                it.selectedExerciseIds + exerciseId
             }
 
             it.copy(
@@ -408,7 +438,6 @@ class SessionViewModel(
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 selectedExerciseIds = emptyList(),
                 saveError = null
@@ -428,10 +457,7 @@ class SessionViewModel(
         if (validationError != null) {
 
             _uiState.update {
-
-                it.copy(
-                    saveError = validationError
-                )
+                it.copy(saveError = validationError)
             }
 
             return
@@ -440,26 +466,18 @@ class SessionViewModel(
         if (!state.canReview) return
 
         val session = ExerciseSession(
-
+            id = state.editingSession?.id ?: 0L,
             title = state.title.trim(),
-
-            sourceRoutineId =
-                state.sourceRoutineId,
-
+            sourceRoutineId = state.sourceRoutineId,
             exerciseIds =
                 state.selectedExerciseIds.toList(),
-
             recordedAtMillis =
                 state.recordedAtMillis,
-
-            durationMinutes =
-                state.durationMinutes,
-
+            durationMinutes = state.durationMinutes,
             notes = state.notes.trim()
         )
 
         _uiState.update {
-
             it.copy(
                 pendingSession = session,
                 saveError = null
@@ -471,12 +489,11 @@ class SessionViewModel(
 
         val state = _uiState.value
 
-        if (state.isSaving ||
+        if (state.isBusy ||
             !state.isSummaryOpen
         ) return
 
         _uiState.update {
-
             it.copy(
                 pendingSession = null,
                 saveError = null
@@ -484,27 +501,34 @@ class SessionViewModel(
         }
     }
 
+    private fun resetForm(
+        state: SessionUiState
+    ): SessionUiState {
+
+        return state.copy(
+            title = "",
+            notes = "",
+            durationInput = "",
+            sourceRoutine = null,
+            selectedExerciseIds = emptyList(),
+            recordedAtMillis = 0L,
+            editingSession = null,
+            pendingSession = null,
+            isFormOpen = false,
+            saveError = null
+        )
+    }
+
     fun cancelSession() {
 
         val state = _uiState.value
 
-        if (state.isSaving ||
+        if (state.isBusy ||
             !state.isFormOpen
         ) return
 
         _uiState.update {
-
-            it.copy(
-                title = "",
-                notes = "",
-                durationInput = "",
-                sourceRoutine = null,
-                selectedExerciseIds = emptyList(),
-                recordedAtMillis = 0L,
-                pendingSession = null,
-                isFormOpen = false,
-                saveError = null
-            )
+            resetForm(it)
         }
     }
 
@@ -514,11 +538,9 @@ class SessionViewModel(
 
         if (!state.canSave) return
 
-        val session =
-            state.pendingSession ?: return
+        val session = state.pendingSession ?: return
 
         _uiState.update {
-
             it.copy(
                 isSaving = true,
                 saveError = null,
@@ -530,26 +552,28 @@ class SessionViewModel(
 
             try {
 
-                val sessionId =
-                    sessionRepository.insert(
-                        session
-                    )
+                val sessionId = if (state.isEditing) {
+
+                    sessionRepository.update(session)
+
+                    session.id
+
+                } else {
+
+                    sessionRepository.insert(session)
+                }
 
                 _uiState.update {
 
-                    it.copy(
-                        title = "",
-                        notes = "",
-                        durationInput = "",
-                        sourceRoutine = null,
-                        selectedExerciseIds = emptyList(),
-                        recordedAtMillis = 0L,
-                        pendingSession = null,
+                    resetForm(it).copy(
                         lastSavedSessionId = sessionId,
-                        isFormOpen = false,
-                        saveError = null,
+                        isHistoryOpen = state.isEditing,
                         successMessage =
-                            "Sesión registrada correctamente"
+                            if (state.isEditing) {
+                                "Sesión actualizada correctamente"
+                            } else {
+                                "Sesión registrada correctamente"
+                            }
                     )
                 }
 
@@ -560,7 +584,6 @@ class SessionViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         saveError =
                             "No se pudo guardar la sesión. Inténtalo nuevamente."
@@ -570,10 +593,105 @@ class SessionViewModel(
             } finally {
 
                 _uiState.update {
+                    it.copy(isSaving = false)
+                }
+            }
+        }
+    }
 
+    fun requestDelete(sessionId: Long) {
+
+        val state = _uiState.value
+
+        if (!state.canManageSessions) return
+
+        val session = state.sessions.firstOrNull {
+            it.id == sessionId
+        } ?: return
+
+        _uiState.update {
+            it.copy(
+                sessionToDelete = session,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+    }
+
+    fun cancelDelete() {
+
+        if (_uiState.value.isDeleting) return
+
+        _uiState.update {
+            it.copy(
+                sessionToDelete = null,
+                deleteError = null
+            )
+        }
+    }
+
+    fun confirmDelete() {
+
+        val state = _uiState.value
+
+        if (state.isBusy ||
+            state.isFormOpen
+        ) return
+
+        val session =
+            state.sessionToDelete ?: return
+
+        _uiState.update {
+            it.copy(
+                isDeleting = true,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+
+            try {
+
+                sessionRepository.deleteById(
+                    session.id
+                )
+
+                _uiState.update {
                     it.copy(
-                        isSaving = false
+                        sessionToDelete = null,
+                        deleteError = null,
+                        lastSavedSessionId =
+                            if (
+                                it.lastSavedSessionId ==
+                                session.id
+                            ) {
+                                null
+                            } else {
+                                it.lastSavedSessionId
+                            },
+                        successMessage =
+                            "Sesión eliminada correctamente"
                     )
+                }
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
+            } catch (_: Exception) {
+
+                _uiState.update {
+                    it.copy(
+                        deleteError =
+                            "No se pudo eliminar la sesión. Inténtalo nuevamente."
+                    )
+                }
+
+            } finally {
+
+                _uiState.update {
+                    it.copy(isDeleting = false)
                 }
             }
         }
@@ -582,36 +700,26 @@ class SessionViewModel(
     fun clearSuccessMessage() {
 
         _uiState.update {
-
-            it.copy(
-                successMessage = null
-            )
+            it.copy(successMessage = null)
         }
     }
 
     companion object {
 
         fun factory(
-
             sessionRepository: SessionRepository,
-
             routineRepository: RoutineRepository,
-
             exerciseRepository: ExerciseRepository
-
         ): ViewModelProvider.Factory =
             viewModelFactory {
 
                 initializer {
 
                     SessionViewModel(
-
                         sessionRepository =
                             sessionRepository,
-
                         routineRepository =
                             routineRepository,
-
                         exerciseRepository =
                             exerciseRepository
                     )
