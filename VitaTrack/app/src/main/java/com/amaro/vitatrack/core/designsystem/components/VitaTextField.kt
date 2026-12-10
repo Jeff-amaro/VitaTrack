@@ -20,14 +20,19 @@ fun VitaTextField(
     enabled: Boolean = true,
     isError: Boolean = false,
     singleLine: Boolean = true,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
+    keyboardOptions: KeyboardOptions =
+        KeyboardOptions.Default,
+    supportingText: String? = null
 ) {
+
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = VitaDimensions.inputHeight),
+            .heightIn(
+                min = VitaDimensions.inputHeight
+            ),
         label = {
             Text(text = label)
         },
@@ -38,6 +43,13 @@ fun VitaTextField(
         isError = isError,
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,
+        supportingText = if (supportingText != null) {
+            {
+                Text(text = supportingText)
+            }
+        } else {
+            null
+        },
         shape = RoundedCornerShape(
             VitaDimensions.radiusMedium
         )

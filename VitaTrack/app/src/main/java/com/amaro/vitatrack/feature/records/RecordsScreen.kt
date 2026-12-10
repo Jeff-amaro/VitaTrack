@@ -30,6 +30,7 @@ import com.amaro.vitatrack.core.designsystem.components.VitaSectionHeader
 import com.amaro.vitatrack.core.designsystem.components.VitaTextField
 import com.amaro.vitatrack.domain.model.ActivityRecord
 import com.amaro.vitatrack.domain.model.ActivityType
+import com.amaro.vitatrack.domain.validation.ActivityValidator
 import com.amaro.vitatrack.feature.records.components.ActivityFilters
 import com.amaro.vitatrack.feature.records.components.ActivityRecordCard
 import com.amaro.vitatrack.feature.records.components.DeleteActivityDialog
@@ -49,6 +50,7 @@ fun RecordsScreen(
     onSearchChange: (String) -> Unit,
     onFilterChange: (ActivityType?) -> Unit,
     onClearFilters: () -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -65,6 +67,13 @@ fun RecordsScreen(
     ) {
         uiState.filteredActivities
     }
+
+    val showTitleError =
+        uiState.title.isNotEmpty() &&
+                uiState.titleError != null
+
+    val showNotesError =
+        uiState.notesError != null
 
     LaunchedEffect(uiState.editingActivity?.id) {
 
@@ -145,7 +154,13 @@ fun RecordsScreen(
                         onValueChange = onTitleChange,
                         label = "Nombre de la actividad",
                         placeholder = "Ej. Caminata",
-                        enabled = !uiState.isBusy
+                        enabled = uiState.formEnabled,
+                        isError = showTitleError,
+                        supportingText = if (showTitleError) {
+                            uiState.titleError
+                        } else {
+                            "Campo obligatorio · ${uiState.title.length}/${ActivityValidator.MAX_TITLE_LENGTH}"
+                        }
                     )
 
                     Text(
@@ -159,7 +174,7 @@ fun RecordsScreen(
 
                         VitaOutlinedButton(
                             text = uiState.type.label,
-                            enabled = !uiState.isBusy,
+                            enabled = uiState.formEnabled,
                             onClick = {
                                 menuExpanded = true
                             }
@@ -167,7 +182,8 @@ fun RecordsScreen(
 
                         DropdownMenu(
                             expanded =
-                                menuExpanded && !uiState.isBusy,
+                                menuExpanded &&
+                                        uiState.formEnabled,
                             onDismissRequest = {
                                 menuExpanded = false
                             }
@@ -193,7 +209,13 @@ fun RecordsScreen(
                         onValueChange = onNotesChange,
                         label = "Observaciones (opcional)",
                         singleLine = false,
-                        enabled = !uiState.isBusy
+                        enabled = uiState.formEnabled,
+                        isError = showNotesError,
+                        supportingText = if (showNotesError) {
+                            uiState.notesError
+                        } else {
+                            "${uiState.notes.length}/${ActivityValidator.MAX_NOTES_LENGTH} caracteres"
+                        }
                     )
 
                     VitaButton(
@@ -208,9 +230,7 @@ fun RecordsScreen(
                             else ->
                                 "Guardar actividad"
                         },
-                        enabled =
-                            !uiState.isBusy &&
-                                    uiState.title.isNotBlank(),
+                        enabled = uiState.canSave,
                         onClick = onSave
                     )
 
@@ -222,7 +242,7 @@ fun RecordsScreen(
                             } else {
                                 "Limpiar formulario"
                             },
-                            enabled = !uiState.isBusy,
+                            enabled = uiState.formEnabled,
                             onClick = onCancelForm
                         )
                     }
@@ -267,9 +287,7 @@ fun RecordsScreen(
                 onSearchChange = onSearchChange,
                 onFilterChange = onFilterChange,
                 onClearFilters = onClearFilters,
-                enabled =
-                    !uiState.isBusy &&
-                            uiState.activityToDelete == null
+                enabled = uiState.formEnabled
             )
         }
 
@@ -328,7 +346,7 @@ fun RecordsScreen(
                         Column(
                             verticalArrangement =
                                 Arrangement.spacedBy(
-                                    VitaDimensions.spaceSmall
+                                    VitaDimensions.spaceMedium
                                 )
                         ) {
 
@@ -342,6 +360,12 @@ fun RecordsScreen(
                                 text = uiState.loadError,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            VitaOutlinedButton(
+                                text = "Reintentar",
+                                enabled = uiState.formEnabled,
+                                onClick = onRetry
                             )
                         }
                     }
@@ -402,7 +426,7 @@ fun RecordsScreen(
 
                             VitaOutlinedButton(
                                 text = "Mostrar todas las actividades",
-                                enabled = !uiState.isBusy,
+                                enabled = uiState.formEnabled,
                                 onClick = onClearFilters
                             )
                         }
@@ -418,7 +442,6 @@ fun RecordsScreen(
                 ) { activity ->
 
                     ActivityRecordCard(
-
                         activity = activity,
 
                         isEditing =
@@ -426,15 +449,13 @@ fun RecordsScreen(
                                     activity.id,
 
                         canEdit =
-                            !uiState.isBusy &&
+                            uiState.formEnabled &&
                                     !uiState.isEditing &&
-                                    !uiState.hasDraft &&
-                                    uiState.activityToDelete == null,
+                                    !uiState.hasDraft,
 
                         canDelete =
-                            !uiState.isBusy &&
-                                    !uiState.isEditing &&
-                                    uiState.activityToDelete == null,
+                            uiState.formEnabled &&
+                                    !uiState.isEditing,
 
                         onEdit = {
                             onEdit(activity)

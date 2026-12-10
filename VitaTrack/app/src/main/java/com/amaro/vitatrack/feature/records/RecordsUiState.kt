@@ -2,6 +2,7 @@ package com.amaro.vitatrack.feature.records
 
 import com.amaro.vitatrack.domain.model.ActivityRecord
 import com.amaro.vitatrack.domain.model.ActivityType
+import com.amaro.vitatrack.domain.validation.ActivityValidator
 
 data class RecordsUiState(
 
@@ -41,12 +42,29 @@ data class RecordsUiState(
         get() = editingActivity != null
 
     val hasDraft: Boolean
-        get() = title.isNotBlank() ||
-                notes.isNotBlank() ||
+        get() = title.isNotEmpty() ||
+                notes.isNotEmpty() ||
                 type != ActivityType.OTHER
 
     val isBusy: Boolean
         get() = isSaving || isDeleting
+
+    val formEnabled: Boolean
+        get() = !isBusy &&
+                activityToDelete == null
+
+    val titleError: String?
+        get() = ActivityValidator.validateTitle(title)
+
+    val notesError: String?
+        get() = ActivityValidator.validateNotes(notes)
+
+    val canSave: Boolean
+        get() = formEnabled &&
+                ActivityValidator.isValid(
+                    title = title,
+                    notes = notes
+                )
 
     val hasActiveFilters: Boolean
         get() = searchQuery.isNotEmpty() ||

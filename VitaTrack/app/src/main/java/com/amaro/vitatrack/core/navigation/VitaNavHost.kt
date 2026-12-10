@@ -74,7 +74,9 @@ fun VitaNavHost(
                 onFilterChange =
                     recordsViewModel::onFilterChange,
                 onClearFilters =
-                    recordsViewModel::clearFilters
+                    recordsViewModel::clearFilters,
+                onRetry =
+                    recordsViewModel::retryLoading
             )
         }
 

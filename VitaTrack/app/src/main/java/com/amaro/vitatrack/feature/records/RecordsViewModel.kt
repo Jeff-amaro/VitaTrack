@@ -8,10 +8,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.amaro.vitatrack.domain.model.ActivityRecord
 import com.amaro.vitatrack.domain.model.ActivityType
 import com.amaro.vitatrack.domain.repository.ActivityRepository
+import com.amaro.vitatrack.domain.validation.ActivityValidator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,35 +25,69 @@ class RecordsViewModel(
 
     val uiState = _uiState.asStateFlow()
 
+    private var observationJob: Job? = null
+
     init {
         observeActivities()
     }
 
     private fun observeActivities() {
 
-        viewModelScope.launch {
+        observationJob?.cancel()
 
-            repository.observeAll()
-                .catch {
-                    _uiState.update { state ->
-                        state.copy(
-                            isLoading = false,
-                            loadError =
-                                "No se pudieron cargar las actividades"
-                        )
-                    }
-                }
-                .collect { activities ->
+        _uiState.update {
 
-                    _uiState.update { state ->
-                        state.copy(
-                            activities = activities,
-                            isLoading = false,
-                            loadError = null
-                        )
-                    }
-                }
+            it.copy(
+                isLoading = true,
+                loadError = null
+            )
         }
+
+        observationJob = viewModelScope.launch {
+
+            try {
+
+                repository.observeAll()
+                    .collect { activities ->
+
+                        _uiState.update { state ->
+
+                            state.copy(
+                                activities = activities,
+                                isLoading = false,
+                                loadError = null
+                            )
+                        }
+                    }
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
+            } catch (_: Exception) {
+
+                _uiState.update {
+
+                    it.copy(
+                        isLoading = false,
+                        loadError =
+                            "No se pudieron cargar las actividades. Inténtalo nuevamente."
+                    )
+                }
+            }
+        }
+    }
+
+    fun retryLoading() {
+
+        val state = _uiState.value
+
+        if (state.isLoading ||
+            state.isBusy ||
+            state.loadError == null
+        ) return
+
+        observeActivities()
     }
 
     fun onSearchQueryChange(value: String) {
@@ -72,6 +107,7 @@ class RecordsViewModel(
     fun clearFilters() {
 
         _uiState.update {
+
             it.copy(
                 searchQuery = "",
                 selectedFilter = null
@@ -81,7 +117,10 @@ class RecordsViewModel(
 
     fun onTitleChange(value: String) {
 
+        if (!_uiState.value.formEnabled) return
+
         _uiState.update {
+
             it.copy(
                 title = value,
                 saveError = null,
@@ -92,9 +131,13 @@ class RecordsViewModel(
 
     fun onTypeChange(value: ActivityType) {
 
+        if (!_uiState.value.formEnabled) return
+
         _uiState.update {
+
             it.copy(
                 type = value,
+                saveError = null,
                 successMessage = null
             )
         }
@@ -102,9 +145,13 @@ class RecordsViewModel(
 
     fun onNotesChange(value: String) {
 
+        if (!_uiState.value.formEnabled) return
+
         _uiState.update {
+
             it.copy(
                 notes = value,
+                saveError = null,
                 successMessage = null
             )
         }
@@ -114,13 +161,13 @@ class RecordsViewModel(
 
         val state = _uiState.value
 
-        if (state.isBusy ||
+        if (!state.formEnabled ||
             state.isEditing ||
-            state.hasDraft ||
-            state.activityToDelete != null
+            state.hasDraft
         ) return
 
         _uiState.update {
+
             it.copy(
                 editingActivity = activity,
                 title = activity.title,
@@ -134,9 +181,10 @@ class RecordsViewModel(
 
     fun cancelForm() {
 
-        if (_uiState.value.isBusy) return
+        if (!_uiState.value.formEnabled) return
 
         _uiState.update {
+
             it.copy(
                 editingActivity = null,
                 title = "",
@@ -152,16 +200,22 @@ class RecordsViewModel(
 
         val state = _uiState.value
 
-        if (state.isBusy ||
-            state.activityToDelete != null
-        ) return
+        if (!state.formEnabled) return
 
-        if (state.title.isBlank()) {
+        val validationError =
+            ActivityValidator.validateTitle(
+                state.title
+            ) ?: ActivityValidator.validateNotes(
+                state.notes
+            )
+
+        if (validationError != null) {
 
             _uiState.update {
+
                 it.copy(
-                    saveError =
-                        "Ingresa el nombre de la actividad"
+                    saveError = validationError,
+                    successMessage = null
                 )
             }
 
@@ -169,6 +223,7 @@ class RecordsViewModel(
         }
 
         _uiState.update {
+
             it.copy(
                 isSaving = true,
                 saveError = null,
@@ -204,6 +259,7 @@ class RecordsViewModel(
                 }
 
                 _uiState.update {
+
                     it.copy(
                         editingActivity = null,
                         title = "",
@@ -227,11 +283,12 @@ class RecordsViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
+
                     it.copy(
                         saveError = if (state.isEditing) {
-                            "No se pudo actualizar la actividad"
+                            "No se pudo actualizar la actividad. Inténtalo nuevamente."
                         } else {
-                            "No se pudo guardar la actividad"
+                            "No se pudo guardar la actividad. Inténtalo nuevamente."
                         }
                     )
                 }
@@ -249,12 +306,12 @@ class RecordsViewModel(
 
         val state = _uiState.value
 
-        if (state.isBusy ||
-            state.isEditing ||
-            state.activityToDelete != null
+        if (!state.formEnabled ||
+            state.isEditing
         ) return
 
         _uiState.update {
+
             it.copy(
                 activityToDelete = activity,
                 deleteError = null,
@@ -268,6 +325,7 @@ class RecordsViewModel(
         if (_uiState.value.isDeleting) return
 
         _uiState.update {
+
             it.copy(
                 activityToDelete = null,
                 deleteError = null
@@ -285,6 +343,7 @@ class RecordsViewModel(
             ?: return
 
         _uiState.update {
+
             it.copy(
                 isDeleting = true,
                 deleteError = null,
@@ -299,6 +358,7 @@ class RecordsViewModel(
                 repository.deleteById(activity.id)
 
                 _uiState.update {
+
                     it.copy(
                         activityToDelete = null,
                         successMessage =
@@ -313,6 +373,7 @@ class RecordsViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
+
                     it.copy(
                         deleteError =
                             "No se pudo eliminar la actividad. Inténtalo nuevamente."
@@ -334,6 +395,7 @@ class RecordsViewModel(
             repository: ActivityRepository
         ): ViewModelProvider.Factory =
             viewModelFactory {
+
                 initializer {
                     RecordsViewModel(repository)
                 }
