@@ -11,10 +11,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
@@ -34,19 +34,15 @@ fun LibraryScreen(
     onEquipmentChange: (LibraryEquipmentFilter) -> Unit,
     onClearFilters: () -> Unit,
     onExerciseClick: (Exercise) -> Unit,
+    onFavoriteClick: (String) -> Unit,
+    onFavoritesFilterChange: (Boolean) -> Unit,
+    onRetryFavorites: () -> Unit,
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
 
-    val filteredExercises = remember(
-        uiState.exercises,
-        uiState.searchQuery,
-        uiState.selectedCategory,
-        uiState.selectedEquipment
-    ) {
-
+    val filteredExercises =
         uiState.filteredExercises
-    }
 
     LazyColumn(
         state = listState,
@@ -98,9 +94,7 @@ fun LibraryScreen(
                 Text(
                     text = "Biblioteca de ejercicios",
                     style =
-                        MaterialTheme.typography.titleLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurface
+                        MaterialTheme.typography.titleLarge
                 )
 
                 Text(
@@ -153,9 +147,7 @@ fun LibraryScreen(
                             Text(
                                 text = uiState.error,
                                 style =
-                                    MaterialTheme.typography.bodyMedium,
-                                color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    MaterialTheme.typography.bodyMedium
                             )
 
                             VitaOutlinedButton(
@@ -173,32 +165,69 @@ fun LibraryScreen(
 
                     VitaCard {
 
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceSmall
-                                )
-                        ) {
-
-                            Text(
-                                text = "No hay ejercicios disponibles",
-                                style =
-                                    MaterialTheme.typography.titleMedium
-                            )
-
-                            Text(
-                                text = "La biblioteca se encuentra vacía.",
-                                style =
-                                    MaterialTheme.typography.bodyMedium,
-                                color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = "No hay ejercicios disponibles",
+                            style =
+                                MaterialTheme.typography.titleMedium
+                        )
                     }
                 }
             }
 
             else -> {
+
+                item {
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                VitaDimensions.spaceSmall
+                            )
+                    ) {
+
+                        FilterChip(
+                            selected =
+                                !uiState.showOnlyFavorites,
+                            onClick = {
+                                onFavoritesFilterChange(false)
+                            },
+                            label = {
+                                Text("Todos")
+                            }
+                        )
+
+                        FilterChip(
+                            selected =
+                                uiState.showOnlyFavorites,
+                            enabled =
+                                uiState.canUpdateFavorites,
+                            onClick = {
+                                onFavoritesFilterChange(true)
+                            },
+                            label = {
+
+                                Text(
+                                    "♥ Favoritos (${uiState.favoriteCount})"
+                                )
+                            }
+                        )
+                    }
+                }
+
+                if (uiState.favoritesLoading ||
+                    uiState.favoritesReadError != null ||
+                    uiState.favoriteSaveError != null
+                ) {
+
+                    item {
+
+                        FavoriteStatus(
+                            uiState = uiState,
+                            onRetry = onRetryFavorites
+                        )
+                    }
+                }
 
                 item {
 
@@ -224,7 +253,16 @@ fun LibraryScreen(
                     ) {
 
                         Text(
-                            text = "Explorar ejercicios",
+                            text = if (
+                                uiState.showOnlyFavorites
+                            ) {
+
+                                "Mis favoritos"
+
+                            } else {
+
+                                "Explorar ejercicios"
+                            },
                             modifier = Modifier.weight(1f),
                             style =
                                 MaterialTheme.typography.titleMedium
@@ -253,6 +291,10 @@ fun LibraryScreen(
 
                     item {
 
+                        val noFavorites =
+                            uiState.showOnlyFavorites &&
+                                    uiState.favoriteCount == 0
+
                         VitaCard {
 
                             Column(
@@ -263,13 +305,27 @@ fun LibraryScreen(
                             ) {
 
                                 Text(
-                                    text = "No se encontraron ejercicios",
+                                    text = if (noFavorites) {
+
+                                        "Aún no tienes favoritos"
+
+                                    } else {
+
+                                        "No se encontraron ejercicios"
+                                    },
                                     style =
                                         MaterialTheme.typography.titleMedium
                                 )
 
                                 Text(
-                                    text = "Prueba con otro nombre o cambia los filtros seleccionados.",
+                                    text = if (noFavorites) {
+
+                                        "Guarda los ejercicios que quieras consultar después."
+
+                                    } else {
+
+                                        "Prueba con otro nombre o cambia los filtros."
+                                    },
                                     style =
                                         MaterialTheme.typography.bodyMedium,
                                     color =
@@ -293,6 +349,17 @@ fun LibraryScreen(
 
                         ExerciseCard(
                             exercise = exercise,
+
+                            isFavorite =
+                                uiState.isFavorite(exercise.id),
+
+                            favoriteEnabled =
+                                uiState.canUpdateFavorites,
+
+                            onFavoriteClick = {
+                                onFavoriteClick(exercise.id)
+                            },
+
                             onClick = {
                                 onExerciseClick(exercise)
                             }
@@ -301,5 +368,62 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun FavoriteStatus(
+    uiState: LibraryUiState,
+    onRetry: () -> Unit
+) {
+
+    when {
+
+        uiState.favoritesLoading -> {
+
+            Text(
+                text = "Cargando favoritos...",
+                style =
+                    MaterialTheme.typography.bodySmall
+            )
+        }
+
+        uiState.favoritesReadError != null -> {
+
+            VitaCard {
+
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(
+                            VitaDimensions.spaceSmall
+                        )
+                ) {
+
+                    Text(
+                        text = uiState.favoritesReadError,
+                        color =
+                            MaterialTheme.colorScheme.error,
+                        style =
+                            MaterialTheme.typography.bodyMedium
+                    )
+
+                    VitaOutlinedButton(
+                        text = "Reintentar favoritos",
+                        enabled =
+                            !uiState.isUpdatingFavorite,
+                        onClick = onRetry
+                    )
+                }
+            }
+        }
+    }
+
+    uiState.favoriteSaveError?.let { error ->
+
+        Text(
+            text = error,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }

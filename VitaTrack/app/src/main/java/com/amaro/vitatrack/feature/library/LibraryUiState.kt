@@ -33,6 +33,18 @@ data class LibraryUiState(
     val selectedEquipment: LibraryEquipmentFilter =
         LibraryEquipmentFilter.ALL,
 
+    val favoriteIds: Set<String> = emptySet(),
+
+    val showOnlyFavorites: Boolean = false,
+
+    val favoritesLoading: Boolean = true,
+
+    val isUpdatingFavorite: Boolean = false,
+
+    val favoritesReadError: String? = null,
+
+    val favoriteSaveError: String? = null,
+
     val isLoading: Boolean = true,
 
     val error: String? = null
@@ -42,6 +54,16 @@ data class LibraryUiState(
     val totalExercises: Int
         get() = exercises.size
 
+    val favoriteCount: Int
+        get() = exercises.count {
+            it.id in favoriteIds
+        }
+
+    val canUpdateFavorites: Boolean
+        get() = !favoritesLoading &&
+                !isUpdatingFavorite &&
+                favoritesReadError == null
+
     val isEmpty: Boolean
         get() = !isLoading &&
                 error == null &&
@@ -50,7 +72,13 @@ data class LibraryUiState(
     val hasActiveFilters: Boolean
         get() = searchQuery.isNotEmpty() ||
                 selectedCategory != null ||
-                selectedEquipment != LibraryEquipmentFilter.ALL
+                selectedEquipment != LibraryEquipmentFilter.ALL ||
+                showOnlyFavorites
+
+    fun isFavorite(exerciseId: String): Boolean {
+
+        return exerciseId in favoriteIds
+    }
 
     val filteredExercises: List<Exercise>
         get() {
@@ -84,9 +112,14 @@ data class LibraryUiState(
                             } ?: false
                     }
 
+                val matchesFavorites =
+                    !showOnlyFavorites ||
+                            exercise.id in favoriteIds
+
                 matchesSearch &&
                         matchesCategory &&
-                        matchesEquipment
+                        matchesEquipment &&
+                        matchesFavorites
             }
         }
 

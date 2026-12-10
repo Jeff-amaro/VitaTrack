@@ -9,8 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.amaro.vitatrack.data.local.preferences.FavoriteExercisePreferences
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.feature.library.ExerciseDetailScreen
 import com.amaro.vitatrack.feature.library.LibraryScreen
@@ -21,10 +23,15 @@ fun TrainingScreen(
     modifier: Modifier = Modifier
 ) {
 
-    val factory = remember {
+    val context =
+        LocalContext.current.applicationContext
+
+    val factory = remember(context) {
 
         LibraryViewModel.factory(
-            repository = ExerciseRepositoryImpl()
+            repository = ExerciseRepositoryImpl(),
+            favoritesRepository =
+                FavoriteExercisePreferences(context)
         )
     }
 
@@ -60,10 +67,24 @@ fun TrainingScreen(
 
         ExerciseDetailScreen(
             exercise = selectedExercise,
+
+            uiState = uiState,
+
+            onFavoriteClick = {
+
+                libraryViewModel.toggleFavorite(
+                    selectedExercise.id
+                )
+            },
+
+            onRetryFavorites =
+                libraryViewModel::retryFavorites,
+
             onBack = {
 
                 selectedExerciseId = null
             },
+
             modifier = modifier
         )
 
@@ -86,6 +107,15 @@ fun TrainingScreen(
 
             onClearFilters =
                 libraryViewModel::clearFilters,
+
+            onFavoriteClick =
+                libraryViewModel::toggleFavorite,
+
+            onFavoritesFilterChange =
+                libraryViewModel::onFavoritesFilterChange,
+
+            onRetryFavorites =
+                libraryViewModel::retryFavorites,
 
             onExerciseClick = { exercise ->
 

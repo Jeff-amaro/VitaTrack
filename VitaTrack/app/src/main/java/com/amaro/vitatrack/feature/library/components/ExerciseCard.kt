@@ -11,7 +11,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
@@ -21,13 +23,17 @@ import com.amaro.vitatrack.domain.model.Exercise
 @Composable
 fun ExerciseCard(
     exercise: Exercise,
+    isFavorite: Boolean,
+    favoriteEnabled: Boolean,
+    onFavoriteClick: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
     VitaCard(
         modifier = modifier.clickable(
-            onClickLabel = "Ver detalles de ${exercise.name}",
+            onClickLabel =
+                "Ver detalles de ${exercise.name}",
             role = Role.Button,
             onClick = onClick
         )
@@ -40,7 +46,13 @@ fun ExerciseCard(
                 )
         ) {
 
-            Row {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment =
+                    Alignment.CenterVertically,
+                horizontalArrangement =
+                    Arrangement.SpaceBetween
+            ) {
 
                 Surface(
                     color =
@@ -62,6 +74,23 @@ fun ExerciseCard(
                             MaterialTheme.typography.labelMedium,
                         color =
                             MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+
+                TextButton(
+                    onClick = onFavoriteClick,
+                    enabled = favoriteEnabled
+                ) {
+
+                    Text(
+                        text = if (isFavorite) {
+
+                            "♥ Quitar"
+
+                        } else {
+
+                            "♡ Guardar"
+                        }
                     )
                 }
             }

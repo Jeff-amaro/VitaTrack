@@ -21,9 +21,15 @@ import com.amaro.vitatrack.domain.model.Exercise
 @Composable
 fun ExerciseDetailScreen(
     exercise: Exercise,
+    uiState: LibraryUiState,
+    onFavoriteClick: () -> Unit,
+    onRetryFavorites: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+
+    val isFavorite =
+        uiState.isFavorite(exercise.id)
 
     Column(
         modifier = modifier
@@ -89,6 +95,24 @@ fun ExerciseDetailScreen(
                 )
             }
         }
+
+        VitaOutlinedButton(
+            text = if (isFavorite) {
+
+                "♥ Quitar de favoritos"
+
+            } else {
+
+                "♡ Guardar en favoritos"
+            },
+            enabled = uiState.canUpdateFavorites,
+            onClick = onFavoriteClick
+        )
+
+        FavoriteStatus(
+            uiState = uiState,
+            onRetry = onRetryFavorites
+        )
 
         ExerciseInformationCard(
             title = "Descripción",
