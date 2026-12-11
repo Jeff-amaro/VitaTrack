@@ -21,52 +21,6 @@ import com.amaro.vitatrack.feature.analytics.components.AnalyticsPeriodSelector
 import com.amaro.vitatrack.feature.analytics.components.AnalyticsSummaryCard
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
-// Pantalla provisional para conservar la
-// navegación hasta el commit 73.
-
-@Composable
-fun AnalyticsScreen(
-    modifier: Modifier = Modifier
-) {
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(
-                VitaDimensions.screenPadding
-            ),
-        verticalArrangement =
-            Arrangement.spacedBy(
-                VitaDimensions.spaceLarge
-            )
-    ) {
-
-        Text(
-            text = "Análisis",
-            style =
-                MaterialTheme.typography.headlineLarge
-        )
-
-        VitaCard {
-
-            Text(
-                text = "Estadísticas personales",
-                style =
-                    MaterialTheme.typography.titleLarge
-            )
-
-            Text(
-                text = "Consulta tus actividades, hábitos e historial.",
-                style =
-                    MaterialTheme.typography.bodyMedium
-            )
-        }
-    }
-}
-
-// Nueva pantalla conectada mediante UiState
-// y callbacks.
-
 @Composable
 fun AnalyticsScreen(
     uiState: AnalyticsUiState,
@@ -259,9 +213,7 @@ private fun AnalyticsErrorState(
             )
 
             VitaOutlinedButton(
-
                 text = "Reintentar",
-
                 onClick = onRetry
             )
         }

@@ -7,7 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.amaro.vitatrack.feature.analytics.AnalyticsScreen
+import com.amaro.vitatrack.feature.analytics.AnalyticsRoute
 import com.amaro.vitatrack.feature.home.HomeScreen
 import com.amaro.vitatrack.feature.profile.ProfileScreen
 import com.amaro.vitatrack.feature.records.RecordsHubScreen
@@ -34,7 +34,9 @@ fun VitaNavHost(
         modifier = modifier
     ) {
 
-        composable(VitaDestination.HOME.route) {
+        composable(
+            VitaDestination.HOME.route
+        ) {
 
             HomeScreen(
                 activities =
@@ -46,12 +48,16 @@ fun VitaNavHost(
             )
         }
 
-        composable(VitaDestination.TRAINING.route) {
+        composable(
+            VitaDestination.TRAINING.route
+        ) {
 
             TrainingScreen()
         }
 
-        composable(VitaDestination.RECORDS.route) {
+        composable(
+            VitaDestination.RECORDS.route
+        ) {
 
             RecordsHubScreen(
                 recordsViewModel =
@@ -59,12 +65,16 @@ fun VitaNavHost(
             )
         }
 
-        composable(VitaDestination.ANALYTICS.route) {
+        composable(
+            VitaDestination.ANALYTICS.route
+        ) {
 
-            AnalyticsScreen()
+            AnalyticsRoute()
         }
 
-        composable(VitaDestination.PROFILE.route) {
+        composable(
+            VitaDestination.PROFILE.route
+        ) {
 
             ProfileScreen(
                 darkMode = darkMode,
