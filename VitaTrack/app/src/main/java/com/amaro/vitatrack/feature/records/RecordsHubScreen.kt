@@ -1,5 +1,6 @@
 package com.amaro.vitatrack.feature.records
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -15,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.repository.WellbeingRepositoryImpl
+import com.amaro.vitatrack.feature.calendar.CalendarRoute
 import com.amaro.vitatrack.feature.wellbeing.WellbeingScreen
 import com.amaro.vitatrack.feature.wellbeing.WellbeingViewModel
 
@@ -55,24 +57,43 @@ fun RecordsHubScreen(
         .collectAsStateWithLifecycle()
 
     var selectedSection by rememberSaveable {
+
         mutableStateOf("activities")
     }
 
     val stateHolder =
         rememberSaveableStateHolder()
 
-    val showWellbeing =
-        selectedSection == "wellbeing" ||
-                wellbeingState.isFormOpen ||
+    val wellbeingRequiresAttention =
+        wellbeingState.isFormOpen ||
                 wellbeingState.isBusy ||
                 wellbeingState.recordToDelete != null
+
+    val activeSection = if (
+        wellbeingRequiresAttention
+    ) {
+
+        "wellbeing"
+
+    } else {
+
+        selectedSection
+    }
 
     val navigationEnabled =
         !recordsState.isBusy &&
                 recordsState.activityToDelete == null &&
-                !wellbeingState.isBusy &&
-                !wellbeingState.isFormOpen &&
-                wellbeingState.recordToDelete == null
+                !wellbeingRequiresAttention
+
+    BackHandler(
+        enabled = activeSection == "calendar"
+    ) {
+
+        if (navigationEnabled) {
+
+            selectedSection = "activities"
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -99,85 +120,145 @@ fun RecordsHubScreen(
             ) {
 
                 FilterChip(
-                    selected = !showWellbeing,
+                    selected =
+                        activeSection == "activities",
                     enabled = navigationEnabled,
                     onClick = {
 
                         wellbeingViewModel.closeHistory()
 
-                        selectedSection = "activities"
+                        selectedSection =
+                            "activities"
                     },
                     label = {
+
                         Text("Actividades")
                     }
                 )
 
                 FilterChip(
-                    selected = showWellbeing,
+                    selected =
+                        activeSection == "wellbeing",
                     enabled = navigationEnabled,
                     onClick = {
-                        selectedSection = "wellbeing"
+
+                        selectedSection =
+                            "wellbeing"
                     },
                     label = {
+
                         Text("Bienestar")
+                    }
+                )
+
+                FilterChip(
+                    selected =
+                        activeSection == "calendar",
+                    enabled = navigationEnabled,
+                    onClick = {
+
+                        wellbeingViewModel.closeHistory()
+
+                        selectedSection =
+                            "calendar"
+                    },
+                    label = {
+
+                        Text("Calendario")
                     }
                 )
             }
         }
 
-        if (showWellbeing) {
+        when (activeSection) {
 
-            WellbeingScreen(
-                uiState = wellbeingState,
-                viewModel = wellbeingViewModel,
-                onBackToActivities = {
+            "wellbeing" -> {
 
-                    if (navigationEnabled) {
+                WellbeingScreen(
+                    uiState = wellbeingState,
 
-                        wellbeingViewModel.closeHistory()
+                    viewModel = wellbeingViewModel,
 
-                        selectedSection = "activities"
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
+                    onBackToActivities = {
 
-        } else {
+                        if (navigationEnabled) {
 
-            stateHolder.SaveableStateProvider(
-                key = "activities"
-            ) {
+                            wellbeingViewModel.closeHistory()
 
-                RecordsScreen(
-                    uiState = recordsState,
-                    onTitleChange =
-                        recordsViewModel::onTitleChange,
-                    onTypeChange =
-                        recordsViewModel::onTypeChange,
-                    onNotesChange =
-                        recordsViewModel::onNotesChange,
-                    onSave =
-                        recordsViewModel::saveActivity,
-                    onEdit =
-                        recordsViewModel::startEditing,
-                    onCancelForm =
-                        recordsViewModel::cancelForm,
-                    onDeleteRequest =
-                        recordsViewModel::requestDelete,
-                    onDeleteConfirm =
-                        recordsViewModel::confirmDelete,
-                    onDeleteCancel =
-                        recordsViewModel::cancelDelete,
-                    onSearchChange =
-                        recordsViewModel::onSearchQueryChange,
-                    onFilterChange =
-                        recordsViewModel::onFilterChange,
-                    onClearFilters =
-                        recordsViewModel::clearFilters,
-                    onRetry =
-                        recordsViewModel::retryLoading,
+                            selectedSection =
+                                "activities"
+                        }
+                    },
+
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            "calendar" -> {
+
+                stateHolder.SaveableStateProvider(
+                    key = "calendar"
+                ) {
+
+                    CalendarRoute(
+                        modifier =
+                            Modifier.weight(1f)
+                    )
+                }
+            }
+
+            else -> {
+
+                stateHolder.SaveableStateProvider(
+                    key = "activities"
+                ) {
+
+                    RecordsScreen(
+                        uiState = recordsState,
+
+                        onTitleChange =
+                            recordsViewModel::onTitleChange,
+
+                        onTypeChange =
+                            recordsViewModel::onTypeChange,
+
+                        onNotesChange =
+                            recordsViewModel::onNotesChange,
+
+                        onSave =
+                            recordsViewModel::saveActivity,
+
+                        onEdit =
+                            recordsViewModel::startEditing,
+
+                        onCancelForm =
+                            recordsViewModel::cancelForm,
+
+                        onDeleteRequest =
+                            recordsViewModel::requestDelete,
+
+                        onDeleteConfirm =
+                            recordsViewModel::confirmDelete,
+
+                        onDeleteCancel =
+                            recordsViewModel::cancelDelete,
+
+                        onSearchChange =
+                            recordsViewModel::onSearchQueryChange,
+
+                        onFilterChange =
+                            recordsViewModel::onFilterChange,
+
+                        onClearFilters =
+                            recordsViewModel::clearFilters,
+
+                        onRetry =
+                            recordsViewModel::retryLoading,
+
+                        modifier =
+                            Modifier.weight(1f)
+                    )
+                }
             }
         }
     }
