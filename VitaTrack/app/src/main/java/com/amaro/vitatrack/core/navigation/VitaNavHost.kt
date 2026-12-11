@@ -10,7 +10,7 @@ import androidx.navigation.compose.composable
 import com.amaro.vitatrack.feature.analytics.AnalyticsScreen
 import com.amaro.vitatrack.feature.home.HomeScreen
 import com.amaro.vitatrack.feature.profile.ProfileScreen
-import com.amaro.vitatrack.feature.records.RecordsScreen
+import com.amaro.vitatrack.feature.records.RecordsHubScreen
 import com.amaro.vitatrack.feature.records.RecordsViewModel
 import com.amaro.vitatrack.feature.training.TrainingScreen
 
@@ -29,16 +29,20 @@ fun VitaNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = VitaDestination.HOME.route,
+        startDestination =
+            VitaDestination.HOME.route,
         modifier = modifier
     ) {
 
         composable(VitaDestination.HOME.route) {
 
             HomeScreen(
-                activities = recordsState.activities,
-                activitiesLoading = recordsState.isLoading,
-                activitiesError = recordsState.loadError
+                activities =
+                    recordsState.activities,
+                activitiesLoading =
+                    recordsState.isLoading,
+                activitiesError =
+                    recordsState.loadError
             )
         }
 
@@ -49,34 +53,9 @@ fun VitaNavHost(
 
         composable(VitaDestination.RECORDS.route) {
 
-            RecordsScreen(
-                uiState = recordsState,
-                onTitleChange =
-                    recordsViewModel::onTitleChange,
-                onTypeChange =
-                    recordsViewModel::onTypeChange,
-                onNotesChange =
-                    recordsViewModel::onNotesChange,
-                onSave =
-                    recordsViewModel::saveActivity,
-                onEdit =
-                    recordsViewModel::startEditing,
-                onCancelForm =
-                    recordsViewModel::cancelForm,
-                onDeleteRequest =
-                    recordsViewModel::requestDelete,
-                onDeleteConfirm =
-                    recordsViewModel::confirmDelete,
-                onDeleteCancel =
-                    recordsViewModel::cancelDelete,
-                onSearchChange =
-                    recordsViewModel::onSearchQueryChange,
-                onFilterChange =
-                    recordsViewModel::onFilterChange,
-                onClearFilters =
-                    recordsViewModel::clearFilters,
-                onRetry =
-                    recordsViewModel::retryLoading
+            RecordsHubScreen(
+                recordsViewModel =
+                    recordsViewModel
             )
         }
 
@@ -89,7 +68,8 @@ fun VitaNavHost(
 
             ProfileScreen(
                 darkMode = darkMode,
-                onThemeChange = onThemeChange,
+                onThemeChange =
+                    onThemeChange,
                 themeError = themeError
             )
         }
