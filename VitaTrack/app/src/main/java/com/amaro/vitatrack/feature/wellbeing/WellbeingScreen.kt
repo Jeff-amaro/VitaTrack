@@ -13,6 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
@@ -28,45 +32,71 @@ fun WellbeingScreen(
     modifier: Modifier = Modifier
 ) {
 
-    if (uiState.isFormOpen) {
+    var showHistory by rememberSaveable {
+        mutableStateOf(false)
+    }
 
-        WellbeingFormScreen(
-            uiState = uiState,
-            onMoodChange =
-                viewModel::onMoodChange,
-            onRestQualityChange =
-                viewModel::onRestQualityChange,
-            onNotesChange =
-                viewModel::onNotesChange,
-            onClearForm =
-                viewModel::clearForm,
-            onSave =
-                viewModel::saveRecord,
-            onCancel =
-                viewModel::cancelForm,
-            modifier = modifier
-        )
+    when {
 
-    } else {
+        uiState.isFormOpen -> {
 
-        BackHandler(enabled = true) {
-
-            if (!uiState.isSaving) {
-
-                onBackToActivities()
-            }
+            WellbeingFormScreen(
+                uiState = uiState,
+                onMoodChange =
+                    viewModel::onMoodChange,
+                onRestQualityChange =
+                    viewModel::onRestQualityChange,
+                onNotesChange =
+                    viewModel::onNotesChange,
+                onClearForm =
+                    viewModel::clearForm,
+                onSave =
+                    viewModel::saveRecord,
+                onCancel =
+                    viewModel::cancelForm,
+                modifier = modifier
+            )
         }
 
-        WellbeingStartScreen(
-            uiState = uiState,
-            onCreate =
-                viewModel::startCreating,
-            onRetry =
-                viewModel::retryLoading,
-            onClearSuccessMessage =
-                viewModel::clearSuccessMessage,
-            modifier = modifier
-        )
+        showHistory -> {
+
+            WellbeingHistoryScreen(
+                uiState = uiState,
+                onRetry =
+                    viewModel::retryLoading,
+                onBack = {
+
+                    showHistory = false
+                },
+                modifier = modifier
+            )
+        }
+
+        else -> {
+
+            BackHandler(enabled = true) {
+
+                if (!uiState.isSaving) {
+
+                    onBackToActivities()
+                }
+            }
+
+            WellbeingStartScreen(
+                uiState = uiState,
+                onCreate =
+                    viewModel::startCreating,
+                onRetry =
+                    viewModel::retryLoading,
+                onClearSuccessMessage =
+                    viewModel::clearSuccessMessage,
+                onOpenHistory = {
+
+                    showHistory = true
+                },
+                modifier = modifier
+            )
+        }
     }
 }
 
@@ -76,6 +106,7 @@ private fun WellbeingStartScreen(
     onCreate: () -> Unit,
     onRetry: () -> Unit,
     onClearSuccessMessage: () -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -184,7 +215,7 @@ private fun WellbeingStartScreen(
                     )
 
                     Text(
-                        text = "Tú decides cuándo registrar y qué información compartir en este formulario.",
+                        text = "Tú decides cuándo registrar y qué información guardar.",
                         style =
                             MaterialTheme.typography.bodySmall,
                         color =
@@ -203,56 +234,45 @@ private fun WellbeingStartScreen(
 
         item {
 
-            Text(
-                text = "Registros guardados",
-                style =
-                    MaterialTheme.typography.titleLarge
-            )
-        }
+            VitaCard {
 
-        when {
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(
+                            VitaDimensions.spaceMedium
+                        )
+                ) {
 
-            uiState.isLoading -> {
+                    Text(
+                        text = "Registros guardados",
+                        style =
+                            MaterialTheme.typography.titleLarge
+                    )
 
-                item {
+                    when {
 
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment =
-                            Alignment.Center
-                    ) {
+                        uiState.isLoading -> {
 
-                        CircularProgressIndicator()
-                    }
-                }
-            }
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth(),
+                                contentAlignment =
+                                    Alignment.Center
+                            ) {
 
-            uiState.loadError != null -> {
+                                CircularProgressIndicator()
+                            }
+                        }
 
-                item {
-
-                    VitaCard {
-
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceMedium
-                                )
-                        ) {
-
-                            Text(
-                                text = "No pudimos cargar los registros",
-                                style =
-                                    MaterialTheme.typography.titleMedium,
-                                color =
-                                    MaterialTheme.colorScheme.error
-                            )
+                        uiState.loadError != null -> {
 
                             Text(
                                 text =
                                     uiState.loadError.orEmpty(),
                                 style =
-                                    MaterialTheme.typography.bodyMedium
+                                    MaterialTheme.typography.bodyMedium,
+                                color =
+                                    MaterialTheme.colorScheme.error
                             )
 
                             VitaOutlinedButton(
@@ -262,31 +282,22 @@ private fun WellbeingStartScreen(
                                 onClick = onRetry
                             )
                         }
-                    }
-                }
-            }
 
-            uiState.isEmpty -> {
-
-                item {
-
-                    VitaCard {
-
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceSmall
-                                )
-                        ) {
+                        uiState.isEmpty -> {
 
                             Text(
-                                text = "Todavía no tienes registros de bienestar",
+                                text = "Todavía no tienes registros de bienestar.",
                                 style =
-                                    MaterialTheme.typography.titleMedium
+                                    MaterialTheme.typography.bodyMedium,
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+
+                        else -> {
 
                             Text(
-                                text = "Puedes guardar una observación personal cuando lo desees.",
+                                text = "Consulta tus registros anteriores y sus observaciones.",
                                 style =
                                     MaterialTheme.typography.bodyMedium,
                                 color =
@@ -294,46 +305,13 @@ private fun WellbeingStartScreen(
                             )
                         }
                     }
-                }
-            }
 
-            else -> {
-
-                item {
-
-                    VitaCard {
-
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceSmall
-                                )
-                        ) {
-
-                            Text(
-                                text = "Información guardada",
-                                style =
-                                    MaterialTheme.typography.titleMedium
-                            )
-
-                            Text(
-                                text = if (
-                                    uiState.records.size == 1
-                                ) {
-
-                                    "1 registro de bienestar guardado"
-
-                                } else {
-
-                                    "${uiState.records.size} registros de bienestar guardados"
-                                },
-                                style =
-                                    MaterialTheme.typography.bodyMedium,
-                                color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    VitaOutlinedButton(
+                        text = "Ver historial",
+                        enabled =
+                            !uiState.isSaving,
+                        onClick = onOpenHistory
+                    )
                 }
             }
         }
