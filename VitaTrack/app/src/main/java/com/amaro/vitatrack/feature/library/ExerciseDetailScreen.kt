@@ -27,12 +27,22 @@ import com.amaro.vitatrack.feature.library.components.ExerciseCategoryIcon
 
 @Composable
 fun ExerciseDetailScreen(
+
     exercise: Exercise,
+
     uiState: LibraryUiState,
+
     onFavoriteClick: () -> Unit,
+
     onRetryFavorites: () -> Unit,
+
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+
+    modifier: Modifier = Modifier,
+
+    backLabel: String =
+        "← Volver a la biblioteca"
+
 ) {
 
     val isFavorite =
@@ -47,6 +57,7 @@ fun ExerciseDetailScreen(
             .padding(
                 VitaDimensions.screenPadding
             ),
+
         verticalArrangement =
             Arrangement.spacedBy(
                 VitaDimensions.spaceLarge
@@ -58,7 +69,8 @@ fun ExerciseDetailScreen(
         ) {
 
             Text(
-                text = "← Volver a la biblioteca",
+                text = backLabel,
+
                 style =
                     MaterialTheme.typography.labelLarge
             )
@@ -74,22 +86,31 @@ fun ExerciseDetailScreen(
             ) {
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        Modifier.fillMaxWidth(),
+
                     horizontalArrangement =
                         Arrangement.spacedBy(
                             VitaDimensions.spaceLarge
                         ),
+
                     verticalAlignment =
                         Alignment.CenterVertically
                 ) {
 
                     ExerciseCategoryIcon(
-                        category = exercise.category,
-                        modifier = Modifier.size(72.dp)
+
+                        category =
+                            exercise.category,
+
+                        modifier =
+                            Modifier.size(72.dp)
                     )
 
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier =
+                            Modifier.weight(1f),
+
                         verticalArrangement =
                             Arrangement.spacedBy(
                                 VitaDimensions.spaceExtraSmall
@@ -98,24 +119,31 @@ fun ExerciseDetailScreen(
 
                         Text(
                             text = "Ficha de ejercicio",
+
                             style =
                                 MaterialTheme.typography.labelMedium,
+
                             color =
                                 MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Text(
                             text = exercise.name,
+
                             style =
                                 MaterialTheme.typography.headlineSmall,
+
                             color =
                                 MaterialTheme.colorScheme.onSurface
                         )
 
                         Text(
-                            text = exercise.category.label,
+                            text =
+                                exercise.category.label,
+
                             style =
                                 MaterialTheme.typography.labelLarge,
+
                             color =
                                 MaterialTheme.colorScheme.primary
                         )
@@ -128,6 +156,7 @@ fun ExerciseDetailScreen(
                 )
 
                 VitaOutlinedButton(
+
                     text = if (isFavorite) {
 
                         "♥ Quitar de favoritos"
@@ -136,29 +165,42 @@ fun ExerciseDetailScreen(
 
                         "♡ Guardar en favoritos"
                     },
+
                     enabled =
-                        uiState.canUpdateFavorites,
+                        uiState.canUpdateFavorites &&
+                                uiState.exercises.any {
+
+                                    it.id == exercise.id
+                                },
+
                     onClick = onFavoriteClick
                 )
             }
         }
 
-        if (uiState.favoritesLoading ||
+        if (
+            uiState.favoritesLoading ||
             uiState.favoritesReadError != null ||
             uiState.favoriteSaveError != null
         ) {
 
             FavoriteStatus(
+
                 uiState = uiState,
-                onRetry = onRetryFavorites
+
+                onRetry =
+                    onRetryFavorites
             )
         }
 
         VitaCard {
 
             InformationSection(
+
                 title = "Descripción",
-                content = exercise.description
+
+                content =
+                    exercise.description
             )
         }
 
@@ -173,15 +215,20 @@ fun ExerciseDetailScreen(
 
                 Text(
                     text = "Información del ejercicio",
+
                     style =
                         MaterialTheme.typography.titleLarge,
+
                     color =
                         MaterialTheme.colorScheme.onSurface
                 )
 
                 InformationSection(
+
                     title = "Materiales",
-                    content = exercise.equipmentLabel
+
+                    content =
+                        exercise.equipmentLabel
                 )
 
                 HorizontalDivider(
@@ -190,7 +237,9 @@ fun ExerciseDetailScreen(
                 )
 
                 InformationSection(
+
                     title = "Regiones relacionadas",
+
                     content = if (
                         exercise.bodyRegions.isEmpty()
                     ) {
@@ -202,6 +251,7 @@ fun ExerciseDetailScreen(
                         exercise.bodyRegions.joinToString(
                             separator = " · "
                         ) {
+
                             it.label
                         }
                     }
@@ -210,18 +260,24 @@ fun ExerciseDetailScreen(
         }
 
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier.fillMaxWidth(),
+
             color =
                 MaterialTheme.colorScheme.secondaryContainer,
-            shape = RoundedCornerShape(
-                VitaDimensions.radiusExtraLarge
-            )
+
+            shape =
+                RoundedCornerShape(
+                    VitaDimensions.radiusExtraLarge
+                )
         ) {
 
             Column(
-                modifier = Modifier.padding(
-                    VitaDimensions.spaceLarge
-                ),
+                modifier =
+                    Modifier.padding(
+                        VitaDimensions.spaceLarge
+                    ),
+
                 verticalArrangement =
                     Arrangement.spacedBy(
                         VitaDimensions.spaceSmall
@@ -230,19 +286,24 @@ fun ExerciseDetailScreen(
 
                 Text(
                     text = "Seguridad y bienestar",
+
                     style =
                         MaterialTheme.typography.titleMedium,
+
                     color =
                         MaterialTheme.colorScheme.onSecondaryContainer
                 )
 
                 Text(
-                    text = exercise.safetyNote.ifBlank {
+                    text =
+                        exercise.safetyNote.ifBlank {
 
-                        "Respeta tus límites y evita continuar si aparece dolor."
-                    },
+                            "Respeta tus límites y evita continuar si aparece dolor."
+                        },
+
                     style =
                         MaterialTheme.typography.bodyMedium,
+
                     color =
                         MaterialTheme.colorScheme.onSecondaryContainer
                 )
@@ -251,8 +312,10 @@ fun ExerciseDetailScreen(
 
         Text(
             text = "Contenido informativo. Adapta las actividades a tus necesidades y posibilidades.",
+
             style =
                 MaterialTheme.typography.bodySmall,
+
             color =
                 MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -261,8 +324,11 @@ fun ExerciseDetailScreen(
 
 @Composable
 private fun InformationSection(
+
     title: String,
+
     content: String
+
 ) {
 
     Column(
@@ -274,16 +340,20 @@ private fun InformationSection(
 
         Text(
             text = title,
+
             style =
                 MaterialTheme.typography.titleMedium,
+
             color =
                 MaterialTheme.colorScheme.onSurface
         )
 
         Text(
             text = content,
+
             style =
                 MaterialTheme.typography.bodyMedium,
+
             color =
                 MaterialTheme.colorScheme.onSurfaceVariant
         )

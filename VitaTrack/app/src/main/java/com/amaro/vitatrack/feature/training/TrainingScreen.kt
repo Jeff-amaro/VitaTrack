@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,9 +26,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.local.preferences.FavoriteExercisePreferences
+import com.amaro.vitatrack.data.repository.BodyMapRepositoryImpl
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.data.repository.RoutineRepositoryImpl
 import com.amaro.vitatrack.data.repository.SessionRepositoryImpl
+import com.amaro.vitatrack.feature.bodymap.BodyMapScreen
+import com.amaro.vitatrack.feature.bodymap.BodyMapViewModel
 import com.amaro.vitatrack.feature.library.ExerciseDetailScreen
 import com.amaro.vitatrack.feature.library.LibraryScreen
 import com.amaro.vitatrack.feature.library.LibraryViewModel
@@ -71,6 +75,15 @@ fun TrainingScreen(
         )
     }
 
+    val bodyMapRepository = remember(
+        exerciseRepository
+    ) {
+
+        BodyMapRepositoryImpl(
+            exerciseRepository = exerciseRepository
+        )
+    }
+
     val libraryFactory = remember(context) {
 
         LibraryViewModel.factory(
@@ -97,6 +110,13 @@ fun TrainingScreen(
         )
     }
 
+    val bodyMapFactory = remember(bodyMapRepository) {
+
+        BodyMapViewModel.factory(
+            repository = bodyMapRepository
+        )
+    }
+
     val libraryViewModel: LibraryViewModel =
         viewModel(factory = libraryFactory)
 
@@ -105,6 +125,9 @@ fun TrainingScreen(
 
     val sessionViewModel: SessionViewModel =
         viewModel(factory = sessionFactory)
+
+    val bodyMapViewModel: BodyMapViewModel =
+        viewModel(factory = bodyMapFactory)
 
     val libraryState by libraryViewModel.uiState
         .collectAsStateWithLifecycle()
@@ -115,11 +138,17 @@ fun TrainingScreen(
     val sessionState by sessionViewModel.uiState
         .collectAsStateWithLifecycle()
 
+    val bodyMapState by bodyMapViewModel.uiState
+        .collectAsStateWithLifecycle()
+
     val libraryListState =
         rememberLazyListState()
 
     val routineListState =
         rememberLazyListState()
+
+    val stateHolder =
+        rememberSaveableStateHolder()
 
     var selectedSection by rememberSaveable {
 
@@ -132,15 +161,28 @@ fun TrainingScreen(
     }
 
     val selectedExercise =
-        libraryState.exercises.firstOrNull {
+        selectedExerciseId?.let { exerciseId ->
 
-            it.id == selectedExerciseId
+            if (selectedSection == "bodymap") {
+
+                bodyMapState.findRelatedExercise(
+                    exerciseId
+                )
+
+            } else {
+
+                libraryState.exercises.firstOrNull {
+
+                    it.id == exerciseId
+                }
+            }
         }
 
     val navigationEnabled =
         !routineState.isBusy &&
                 routineState.routineToDelete == null &&
-                !sessionState.isSaving
+                !sessionState.isBusy &&
+                sessionState.sessionToDelete == null
 
     BackHandler(
         enabled =
@@ -148,7 +190,8 @@ fun TrainingScreen(
                     !sessionState.isFormOpen &&
                     (
                             selectedExercise != null ||
-                                    selectedSection == "routines"
+                                    selectedSection == "routines" ||
+                                    selectedSection == "bodymap"
                             )
     ) {
 
@@ -166,7 +209,9 @@ fun TrainingScreen(
                 selectedExerciseId = null
             }
 
-            else -> {
+            navigationEnabled -> {
+
+                selectedExerciseId = null
 
                 selectedSection = "library"
             }
@@ -179,26 +224,37 @@ fun TrainingScreen(
 
             RoutineFormScreen(
                 uiState = routineState,
+
                 onNameChange =
                     routineViewModel::onNameChange,
+
                 onDescriptionChange =
                     routineViewModel::onDescriptionChange,
+
                 onExerciseToggle =
                     routineViewModel::toggleExercise,
+
                 onMoveExerciseUp =
                     routineViewModel::moveExerciseUp,
+
                 onMoveExerciseDown =
                     routineViewModel::moveExerciseDown,
+
                 onClearExercises =
                     routineViewModel::clearSelectedExercises,
+
                 onRetryCatalog =
                     routineViewModel::retryCatalog,
+
                 onRetryLoading =
                     routineViewModel::retryLoading,
+
                 onSave =
                     routineViewModel::saveRoutine,
+
                 onCancel =
                     routineViewModel::cancelForm,
+
                 modifier = modifier
             )
         }
@@ -207,9 +263,14 @@ fun TrainingScreen(
 
             SessionScreen(
                 viewModel = sessionViewModel,
+
                 onBackToLibrary = {
+
+                    selectedExerciseId = null
+
                     selectedSection = "library"
                 },
+
                 modifier = modifier
             )
         }
@@ -217,19 +278,37 @@ fun TrainingScreen(
         selectedExercise != null -> {
 
             ExerciseDetailScreen(
+
                 exercise = selectedExercise,
+
                 uiState = libraryState,
+
                 onFavoriteClick = {
 
                     libraryViewModel.toggleFavorite(
                         selectedExercise.id
                     )
                 },
+
                 onRetryFavorites =
                     libraryViewModel::retryFavorites,
+
                 onBack = {
+
                     selectedExerciseId = null
                 },
+
+                backLabel = if (
+                    selectedSection == "bodymap"
+                ) {
+
+                    "← Volver al mapa muscular"
+
+                } else {
+
+                    "← Volver a la biblioteca"
+                },
+
                 modifier = modifier
             )
         }
@@ -249,9 +328,11 @@ fun TrainingScreen(
                         .padding(
                             horizontal =
                                 VitaDimensions.screenPadding,
+
                             vertical =
                                 VitaDimensions.spaceSmall
                         ),
+
                     horizontalArrangement =
                         Arrangement.spacedBy(
                             VitaDimensions.spaceSmall
@@ -261,11 +342,18 @@ fun TrainingScreen(
                     FilterChip(
                         selected =
                             selectedSection == "library",
+
                         enabled = navigationEnabled,
+
                         onClick = {
+
+                            selectedExerciseId = null
+
                             selectedSection = "library"
                         },
+
                         label = {
+
                             Text("Biblioteca")
                         }
                     )
@@ -273,11 +361,18 @@ fun TrainingScreen(
                     FilterChip(
                         selected =
                             selectedSection == "routines",
+
                         enabled = navigationEnabled,
+
                         onClick = {
+
+                            selectedExerciseId = null
+
                             selectedSection = "routines"
                         },
+
                         label = {
+
                             Text("Mis rutinas")
                         }
                     )
@@ -285,12 +380,38 @@ fun TrainingScreen(
                     FilterChip(
                         selected =
                             selectedSection == "sessions",
+
                         enabled = navigationEnabled,
+
                         onClick = {
+
+                            selectedExerciseId = null
+
                             selectedSection = "sessions"
                         },
+
                         label = {
+
                             Text("Sesiones")
+                        }
+                    )
+
+                    FilterChip(
+                        selected =
+                            selectedSection == "bodymap",
+
+                        enabled = navigationEnabled,
+
+                        onClick = {
+
+                            selectedExerciseId = null
+
+                            selectedSection = "bodymap"
+                        },
+
+                        label = {
+
+                            Text("Mapa muscular")
                         }
                     )
                 }
@@ -300,24 +421,36 @@ fun TrainingScreen(
                     "routines" -> {
 
                         RoutineScreen(
+
                             uiState = routineState,
+
                             onRetry =
                                 routineViewModel::retryLoading,
+
                             onRetryCatalog =
                                 routineViewModel::retryCatalog,
+
                             onClearSuccessMessage =
                                 routineViewModel::clearSuccessMessage,
+
                             onCreate =
                                 routineViewModel::startCreating,
+
                             onEdit =
                                 routineViewModel::startEditing,
+
                             onDeleteRequest =
                                 routineViewModel::requestDelete,
+
                             onDeleteConfirm =
                                 routineViewModel::confirmDelete,
+
                             onDeleteCancel =
                                 routineViewModel::cancelDelete,
-                            listState = routineListState,
+
+                            listState =
+                                routineListState,
+
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -325,40 +458,106 @@ fun TrainingScreen(
                     "sessions" -> {
 
                         SessionScreen(
+
                             viewModel = sessionViewModel,
+
                             onBackToLibrary = {
+
+                                selectedExerciseId = null
+
                                 selectedSection = "library"
                             },
+
                             modifier = Modifier.weight(1f)
                         )
+                    }
+
+                    "bodymap" -> {
+
+                        stateHolder.SaveableStateProvider(
+                            key = "bodymap"
+                        ) {
+
+                            BodyMapScreen(
+
+                                uiState =
+                                    bodyMapState,
+
+                                onViewChange =
+                                    bodyMapViewModel::onViewChange,
+
+                                onRegionSelected =
+                                    bodyMapViewModel::onRegionSelected,
+
+                                onReset =
+                                    bodyMapViewModel::resetSelection,
+
+                                onRetry =
+                                    bodyMapViewModel::retryLoading,
+
+                                onExerciseClick = { exerciseId ->
+
+                                    val exercise =
+                                        bodyMapState
+                                            .findRelatedExercise(
+                                                exerciseId
+                                            )
+
+                                    if (
+                                        navigationEnabled &&
+                                        exercise != null
+                                    ) {
+
+                                        selectedExerciseId =
+                                            exercise.id
+                                    }
+                                },
+
+                                modifier =
+                                    Modifier.weight(1f)
+                            )
+                        }
                     }
 
                     else -> {
 
                         LibraryScreen(
+
                             uiState = libraryState,
+
                             onRetry =
                                 libraryViewModel::retryLoading,
+
                             onSearchChange =
                                 libraryViewModel::onSearchChange,
+
                             onCategoryChange =
                                 libraryViewModel::onCategoryChange,
+
                             onEquipmentChange =
                                 libraryViewModel::onEquipmentChange,
+
                             onClearFilters =
                                 libraryViewModel::clearFilters,
+
                             onFavoriteClick =
                                 libraryViewModel::toggleFavorite,
+
                             onFavoritesFilterChange =
                                 libraryViewModel::onFavoritesFilterChange,
+
                             onRetryFavorites =
                                 libraryViewModel::retryFavorites,
+
                             onExerciseClick = { exercise ->
 
                                 selectedExerciseId =
                                     exercise.id
                             },
-                            listState = libraryListState,
+
+                            listState =
+                                libraryListState,
+
                             modifier = Modifier.weight(1f)
                         )
                     }
