@@ -2,11 +2,12 @@ package com.amaro.vitatrack.feature.calendar
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,9 +19,12 @@ import com.amaro.vitatrack.domain.model.ActivityRecord
 import com.amaro.vitatrack.domain.model.ActivityType
 import com.amaro.vitatrack.domain.model.CalendarDate
 import com.amaro.vitatrack.domain.model.CalendarEntry
+import com.amaro.vitatrack.domain.model.CalendarEntryType
 import com.amaro.vitatrack.domain.model.ExerciseSession
 import com.amaro.vitatrack.domain.model.MoodType
 import com.amaro.vitatrack.domain.model.WellbeingRecord
+import com.amaro.vitatrack.feature.calendar.components.CalendarEntryCard
+import com.amaro.vitatrack.feature.calendar.components.CalendarFilters
 import com.amaro.vitatrack.feature.calendar.components.CalendarMonthCard
 import com.amaro.vitatrack.feature.calendar.components.formatCalendarDate
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
@@ -33,7 +37,10 @@ fun CalendarScreen(
     onDateSelected: (CalendarDate) -> Unit,
     onGoToToday: () -> Unit,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    onFilterChange: (CalendarEntryType?) -> Unit,
+    onClearFilter: () -> Unit,
+    modifier: Modifier = Modifier,
+    exerciseNames: Map<String, String> = emptyMap()
 ) {
 
     LazyColumn(
@@ -47,7 +54,7 @@ fun CalendarScreen(
             )
     ) {
 
-        item {
+        item(key = "calendar_header") {
 
             Column(
                 verticalArrangement =
@@ -74,7 +81,7 @@ fun CalendarScreen(
             }
         }
 
-        item {
+        item(key = "calendar_month") {
 
             CalendarMonthCard(
                 uiState = uiState,
@@ -89,7 +96,7 @@ fun CalendarScreen(
             )
         }
 
-        item {
+        item(key = "selected_date") {
 
             Column(
                 verticalArrangement =
@@ -116,11 +123,23 @@ fun CalendarScreen(
             }
         }
 
+        item(key = "calendar_filters") {
+
+            CalendarFilters(
+                selectedType =
+                    uiState.selectedType,
+                onFilterChange =
+                    onFilterChange,
+                enabled =
+                    uiState.entriesAvailable
+            )
+        }
+
         when {
 
             uiState.isLoading -> {
 
-                item {
+                item(key = "calendar_loading") {
 
                     VitaCard {
 
@@ -149,7 +168,7 @@ fun CalendarScreen(
 
             uiState.loadError != null -> {
 
-                item {
+                item(key = "calendar_error") {
 
                     VitaCard {
 
@@ -186,29 +205,46 @@ fun CalendarScreen(
 
             uiState.isSelectedDateEmpty -> {
 
-                item {
+                item(key = "calendar_empty_date") {
+
+                    CalendarEmptyState(
+                        title = "Sin registros",
+                        description =
+                            "No hay información guardada para esta fecha."
+                    )
+                }
+            }
+
+            uiState.isFilterEmpty -> {
+
+                item(key = "calendar_empty_filter") {
 
                     VitaCard {
 
                         Column(
                             verticalArrangement =
                                 Arrangement.spacedBy(
-                                    VitaDimensions.spaceSmall
+                                    VitaDimensions.spaceMedium
                                 )
                         ) {
 
                             Text(
-                                text = "Sin registros",
+                                text = "Sin registros de este tipo",
                                 style =
                                     MaterialTheme.typography.titleMedium
                             )
 
                             Text(
-                                text = "No hay información guardada para esta fecha.",
+                                text = "Esta fecha tiene registros de otros tipos. Puedes cambiar o quitar el filtro.",
                                 style =
                                     MaterialTheme.typography.bodyMedium,
                                 color =
                                     MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            VitaOutlinedButton(
+                                text = "Mostrar todos",
+                                onClick = onClearFilter
                             )
                         }
                     }
@@ -217,36 +253,17 @@ fun CalendarScreen(
 
             else -> {
 
-                item {
+                items(
+                    items = uiState.filteredEntries,
+                    key = { entry -> entry.key },
+                    contentType = { entry -> entry.type }
+                ) { entry ->
 
-                    VitaCard {
-
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(
-                                    VitaDimensions.spaceSmall
-                                )
-                        ) {
-
-                            Text(
-                                text = "Información disponible",
-                                style =
-                                    MaterialTheme.typography.titleMedium
-                            )
-
-                            Text(
-                                text = "Hay registros guardados para esta fecha.",
-                                style =
-                                    MaterialTheme.typography.bodyMedium,
-                                color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            CalendarEntryTypeSummary(
-                                uiState = uiState
-                            )
-                        }
-                    }
+                    CalendarEntryCard(
+                        entry = entry,
+                        exerciseNames =
+                            exerciseNames
+                    )
                 }
             }
         }
@@ -254,21 +271,34 @@ fun CalendarScreen(
 }
 
 @Composable
-private fun CalendarEntryTypeSummary(
-    uiState: CalendarUiState
+private fun CalendarEmptyState(
+    title: String,
+    description: String
 ) {
 
-    val types = uiState.typesForDate(
-        uiState.selectedDate
-    )
+    VitaCard {
 
-    types.forEach { type ->
+        Column(
+            verticalArrangement =
+                Arrangement.spacedBy(
+                    VitaDimensions.spaceSmall
+                )
+        ) {
 
-        Text(
-            text = "• ${type.label}",
-            style =
-                MaterialTheme.typography.bodyMedium
-        )
+            Text(
+                text = title,
+                style =
+                    MaterialTheme.typography.titleMedium
+            )
+
+            Text(
+                text = description,
+                style =
+                    MaterialTheme.typography.bodyMedium,
+                color =
+                    MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -276,7 +306,7 @@ private fun CalendarEntryTypeSummary(
     name = "Calendario - Modo claro",
     showBackground = true,
     widthDp = 390,
-    heightDp = 1050
+    heightDp = 1450
 )
 @Composable
 private fun CalendarLightPreview() {
@@ -290,7 +320,7 @@ private fun CalendarLightPreview() {
     name = "Calendario - Modo oscuro",
     showBackground = true,
     widthDp = 390,
-    heightDp = 1050
+    heightDp = 1450
 )
 @Composable
 private fun CalendarDarkPreview() {
@@ -305,43 +335,64 @@ private fun CalendarPreview(
     darkTheme: Boolean
 ) {
 
-    val timestamp =
+    val timestamp = remember {
         System.currentTimeMillis()
+    }
 
-    val today =
+    val today = remember {
         CalendarDateUtils.dateOf(timestamp)
+    }
 
-    val entries = listOf(
+    val entries = remember {
 
-        CalendarEntry.Activity(
-            record = ActivityRecord(
-                id = 1L,
-                title = "Caminata de ejemplo",
-                type = ActivityType.WALKING,
-                recordedAtMillis = timestamp
-            )
-        ),
+        listOf(
 
-        CalendarEntry.Session(
-            record = ExerciseSession(
-                id = 1L,
-                title = "Sesión de ejemplo",
-                exerciseIds = listOf(
-                    "mobility_001"
-                ),
-                recordedAtMillis = timestamp
-            )
-        ),
+            CalendarEntry.Wellbeing(
+                record = WellbeingRecord(
+                    id = 1L,
+                    mood = MoodType.CALM,
+                    notes = "Observación temporal",
+                    recordedAtMillis = timestamp
+                )
+            ),
 
-        CalendarEntry.Wellbeing(
-            record = WellbeingRecord(
-                id = 1L,
-                mood = MoodType.CALM,
-                notes = "Observación temporal",
-                recordedAtMillis = timestamp
+            CalendarEntry.Session(
+                record = ExerciseSession(
+                    id = 1L,
+                    title = "Sesión de ejemplo",
+                    exerciseIds = listOf(
+                        "mobility_001"
+                    ),
+                    recordedAtMillis = timestamp
+                )
+            ),
+
+            CalendarEntry.Activity(
+                record = ActivityRecord(
+                    id = 1L,
+                    title = "Caminata de ejemplo",
+                    type = ActivityType.WALKING,
+                    recordedAtMillis = timestamp
+                )
             )
         )
-    )
+    }
+
+    var previewState by remember {
+
+        mutableStateOf(
+            CalendarUiState(
+                today = today,
+                selectedDate = today,
+                visibleMonth =
+                    today.calendarMonth,
+                entriesByDate = mapOf(
+                    today to entries
+                ),
+                isLoading = false
+            )
+        )
+    }
 
     VitaTrackTheme(
         darkTheme = darkTheme
@@ -354,21 +405,86 @@ private fun CalendarPreview(
         ) {
 
             CalendarScreen(
-                uiState = CalendarUiState(
-                    today = today,
-                    selectedDate = today,
-                    visibleMonth =
-                        today.calendarMonth,
-                    entriesByDate = mapOf(
-                        today to entries
-                    ),
-                    isLoading = false
-                ),
-                onPreviousMonth = {},
-                onNextMonth = {},
-                onDateSelected = {},
-                onGoToToday = {},
-                onRetry = {}
+                uiState = previewState,
+
+                onPreviousMonth = {
+
+                    previewState.visibleMonth
+                        .previousMonth()
+                        ?.let { month ->
+
+                            previewState =
+                                previewState.copy(
+                                    visibleMonth = month,
+                                    selectedDate =
+                                        CalendarDate(
+                                            month.year,
+                                            month.month,
+                                            1
+                                        )
+                                )
+                        }
+                },
+
+                onNextMonth = {
+
+                    previewState.visibleMonth
+                        .nextMonth()
+                        ?.let { month ->
+
+                            previewState =
+                                previewState.copy(
+                                    visibleMonth = month,
+                                    selectedDate =
+                                        CalendarDate(
+                                            month.year,
+                                            month.month,
+                                            1
+                                        )
+                                )
+                        }
+                },
+
+                onDateSelected = { date ->
+
+                    previewState =
+                        previewState.copy(
+                            selectedDate = date
+                        )
+                },
+
+                onGoToToday = {
+
+                    previewState =
+                        previewState.copy(
+                            selectedDate = today,
+                            visibleMonth =
+                                today.calendarMonth
+                        )
+                },
+
+                onRetry = {},
+
+                onFilterChange = { type ->
+
+                    previewState =
+                        previewState.copy(
+                            selectedType = type
+                        )
+                },
+
+                onClearFilter = {
+
+                    previewState =
+                        previewState.copy(
+                            selectedType = null
+                        )
+                },
+
+                exerciseNames = mapOf(
+                    "mobility_001" to
+                            "Movilidad de hombros"
+                )
             )
         }
     }
