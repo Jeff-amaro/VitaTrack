@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -48,8 +50,12 @@ class VitaTrackNavigationTest {
         composeRule.onNodeWithText("Análisis")
             .performClick()
 
-        composeRule.onNodeWithText("Estadísticas personales")
+        composeRule.onNodeWithText("Período de consulta")
             .assertIsDisplayed()
+
+        composeRule.onNode(
+            hasText("Análisis") and isSelected()
+        ).assertIsDisplayed()
 
         composeRule.onNodeWithText("Perfil")
             .performClick()
@@ -82,12 +88,14 @@ class VitaTrackNavigationTest {
             .isNotEmpty()
 
         if (!darkModeEnabled) {
+
             toggle.performClick()
         }
 
         composeRule.waitUntil(
             timeoutMillis = 5000
         ) {
+
             composeRule.onAllNodesWithText("Activado")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
@@ -100,6 +108,7 @@ class VitaTrackNavigationTest {
         composeRule.waitUntil(
             timeoutMillis = 5000
         ) {
+
             composeRule.onAllNodesWithText("Activado")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
@@ -114,6 +123,7 @@ class VitaTrackNavigationTest {
         composeRule.waitUntil(
             timeoutMillis = 5000
         ) {
+
             composeRule.onAllNodesWithText("Desactivado")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
