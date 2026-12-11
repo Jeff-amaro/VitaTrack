@@ -1,22 +1,10 @@
 package com.amaro.vitatrack.feature.wellbeing
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
@@ -31,10 +19,6 @@ fun WellbeingScreen(
     onBackToActivities: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
-    var showHistory by rememberSaveable {
-        mutableStateOf(false)
-    }
 
     when {
 
@@ -58,16 +42,24 @@ fun WellbeingScreen(
             )
         }
 
-        showHistory -> {
+        uiState.isHistoryOpen -> {
 
             WellbeingHistoryScreen(
                 uiState = uiState,
                 onRetry =
                     viewModel::retryLoading,
-                onBack = {
-
-                    showHistory = false
-                },
+                onEdit =
+                    viewModel::startEditing,
+                onDeleteRequest =
+                    viewModel::requestDelete,
+                onDeleteConfirm =
+                    viewModel::confirmDelete,
+                onDeleteCancel =
+                    viewModel::cancelDelete,
+                onClearSuccessMessage =
+                    viewModel::clearSuccessMessage,
+                onBack =
+                    viewModel::closeHistory,
                 modifier = modifier
             )
         }
@@ -76,8 +68,7 @@ fun WellbeingScreen(
 
             BackHandler(enabled = true) {
 
-                if (!uiState.isSaving) {
-
+                if (!uiState.isBusy) {
                     onBackToActivities()
                 }
             }
@@ -90,10 +81,8 @@ fun WellbeingScreen(
                     viewModel::retryLoading,
                 onClearSuccessMessage =
                     viewModel::clearSuccessMessage,
-                onOpenHistory = {
-
-                    showHistory = true
-                },
+                onOpenHistory =
+                    viewModel::openHistory,
                 modifier = modifier
             )
         }
@@ -133,9 +122,7 @@ private fun WellbeingStartScreen(
                 Text(
                     text = "Mis registros",
                     style =
-                        MaterialTheme.typography.headlineLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurface
+                        MaterialTheme.typography.headlineLarge
                 )
 
                 Text(
@@ -154,36 +141,18 @@ private fun WellbeingStartScreen(
 
                 VitaCard {
 
-                    Column(
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceSmall
-                            )
+                    Text(
+                        text = message,
+                        style =
+                            MaterialTheme.typography.titleMedium,
+                        color =
+                            MaterialTheme.colorScheme.secondary
+                    )
+
+                    TextButton(
+                        onClick = onClearSuccessMessage
                     ) {
-
-                        Text(
-                            text = message,
-                            style =
-                                MaterialTheme.typography.titleMedium,
-                            color =
-                                MaterialTheme.colorScheme.secondary
-                        )
-
-                        Text(
-                            text = "Tu información se ha guardado en este dispositivo.",
-                            style =
-                                MaterialTheme.typography.bodyMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        TextButton(
-                            onClick =
-                                onClearSuccessMessage
-                        ) {
-
-                            Text("Cerrar")
-                        }
+                        Text("Cerrar")
                     }
                 }
             }
@@ -254,12 +223,10 @@ private fun WellbeingStartScreen(
                         uiState.isLoading -> {
 
                             Box(
-                                modifier =
-                                    Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                                 contentAlignment =
                                     Alignment.Center
                             ) {
-
                                 CircularProgressIndicator()
                             }
                         }
@@ -267,18 +234,14 @@ private fun WellbeingStartScreen(
                         uiState.loadError != null -> {
 
                             Text(
-                                text =
-                                    uiState.loadError.orEmpty(),
-                                style =
-                                    MaterialTheme.typography.bodyMedium,
+                                text = uiState.loadError.orEmpty(),
                                 color =
                                     MaterialTheme.colorScheme.error
                             )
 
                             VitaOutlinedButton(
                                 text = "Reintentar",
-                                enabled =
-                                    !uiState.isSaving,
+                                enabled = !uiState.isBusy,
                                 onClick = onRetry
                             )
                         }
@@ -297,7 +260,7 @@ private fun WellbeingStartScreen(
                         else -> {
 
                             Text(
-                                text = "Consulta tus registros anteriores y sus observaciones.",
+                                text = "Consulta y administra tus registros anteriores.",
                                 style =
                                     MaterialTheme.typography.bodyMedium,
                                 color =
@@ -308,8 +271,7 @@ private fun WellbeingStartScreen(
 
                     VitaOutlinedButton(
                         text = "Ver historial",
-                        enabled =
-                            !uiState.isSaving,
+                        enabled = !uiState.isBusy,
                         onClick = onOpenHistory
                     )
                 }
@@ -334,7 +296,7 @@ private fun WellbeingStartScreen(
                     )
 
                     Text(
-                        text = "Los registros de bienestar se almacenan localmente. Esta sección no realiza diagnósticos ni evaluaciones de salud.",
+                        text = "Los registros se almacenan localmente. Esta sección no realiza diagnósticos ni evaluaciones de salud.",
                         style =
                             MaterialTheme.typography.bodySmall,
                         color =

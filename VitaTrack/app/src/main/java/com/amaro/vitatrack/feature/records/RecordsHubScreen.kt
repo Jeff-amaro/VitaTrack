@@ -2,21 +2,12 @@ package com.amaro.vitatrack.feature.records
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,7 +55,6 @@ fun RecordsHubScreen(
         .collectAsStateWithLifecycle()
 
     var selectedSection by rememberSaveable {
-
         mutableStateOf("activities")
     }
 
@@ -73,13 +63,16 @@ fun RecordsHubScreen(
 
     val showWellbeing =
         selectedSection == "wellbeing" ||
-                wellbeingState.isFormOpen
+                wellbeingState.isFormOpen ||
+                wellbeingState.isBusy ||
+                wellbeingState.recordToDelete != null
 
     val navigationEnabled =
         !recordsState.isBusy &&
                 recordsState.activityToDelete == null &&
-                !wellbeingState.isSaving &&
-                !wellbeingState.isFormOpen
+                !wellbeingState.isBusy &&
+                !wellbeingState.isFormOpen &&
+                wellbeingState.recordToDelete == null
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -110,11 +103,11 @@ fun RecordsHubScreen(
                     enabled = navigationEnabled,
                     onClick = {
 
-                        selectedSection =
-                            "activities"
+                        wellbeingViewModel.closeHistory()
+
+                        selectedSection = "activities"
                     },
                     label = {
-
                         Text("Actividades")
                     }
                 )
@@ -123,12 +116,9 @@ fun RecordsHubScreen(
                     selected = showWellbeing,
                     enabled = navigationEnabled,
                     onClick = {
-
-                        selectedSection =
-                            "wellbeing"
+                        selectedSection = "wellbeing"
                     },
                     label = {
-
                         Text("Bienestar")
                     }
                 )
@@ -142,12 +132,11 @@ fun RecordsHubScreen(
                 viewModel = wellbeingViewModel,
                 onBackToActivities = {
 
-                    if (!wellbeingState.isSaving &&
-                        !wellbeingState.isFormOpen
-                    ) {
+                    if (navigationEnabled) {
 
-                        selectedSection =
-                            "activities"
+                        wellbeingViewModel.closeHistory()
+
+                        selectedSection = "activities"
                     }
                 },
                 modifier = Modifier.weight(1f)

@@ -1,17 +1,9 @@
 package com.amaro.vitatrack.feature.wellbeing.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
@@ -22,10 +14,13 @@ import java.util.Date
 @Composable
 fun WellbeingRecordCard(
     record: WellbeingRecord,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    actionsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
 
-    var expanded by rememberSaveable(record.id) {
+    var expanded by remember(record.id) {
         mutableStateOf(false)
     }
 
@@ -62,10 +57,7 @@ fun WellbeingRecordCard(
 
             if (expanded) {
 
-                HorizontalDivider(
-                    color =
-                        MaterialTheme.colorScheme.outlineVariant
-                )
+                HorizontalDivider()
 
                 WellbeingRecordField(
                     label = "Estado de ánimo",
@@ -79,15 +71,11 @@ fun WellbeingRecordCard(
                         ?: "Sin especificar"
                 )
 
-                HorizontalDivider(
-                    color =
-                        MaterialTheme.colorScheme.outlineVariant
-                )
+                HorizontalDivider()
 
                 WellbeingRecordField(
                     label = "Observaciones personales",
                     value = record.notes.ifBlank {
-
                         "Sin observaciones"
                     }
                 )
@@ -95,22 +83,47 @@ fun WellbeingRecordCard(
 
             TextButton(
                 modifier = Modifier.fillMaxWidth(),
+                enabled = actionsEnabled,
                 onClick = {
-
                     expanded = !expanded
                 }
             ) {
 
                 Text(
-                    text = if (expanded) {
-
+                    if (expanded) {
                         "Ocultar detalles"
-
                     } else {
-
                         "Ver detalles"
                     }
                 )
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+
+                TextButton(
+                    enabled = actionsEnabled,
+                    onClick = onEdit
+                ) {
+                    Text("Editar")
+                }
+
+                TextButton(
+                    enabled = actionsEnabled,
+                    onClick = onDelete,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor =
+                            MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Eliminar")
+                }
             }
         }
     }

@@ -1,26 +1,12 @@
 package com.amaro.vitatrack.feature.wellbeing
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -35,6 +21,8 @@ import com.amaro.vitatrack.domain.model.RestQuality
 import com.amaro.vitatrack.domain.validation.WellbeingValidator
 import com.amaro.vitatrack.feature.wellbeing.components.WellbeingOption
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun WellbeingFormScreen(
@@ -58,14 +46,11 @@ fun WellbeingFormScreen(
 
     val requestCancel: () -> Unit = {
 
-        if (!uiState.isSaving) {
+        if (!uiState.isBusy) {
 
             if (uiState.hasDraft) {
-
                 showDiscardDialog = true
-
             } else {
-
                 onCancel()
             }
         }
@@ -74,7 +59,6 @@ fun WellbeingFormScreen(
     if (!LocalInspectionMode.current) {
 
         BackHandler(enabled = true) {
-
             requestCancel()
         }
     }
@@ -83,15 +67,18 @@ fun WellbeingFormScreen(
 
         AlertDialog(
             onDismissRequest = {
-
                 showDiscardDialog = false
             },
             title = {
-
-                Text("¿Descartar registro?")
+                Text(
+                    if (uiState.isEditing) {
+                        "¿Descartar cambios?"
+                    } else {
+                        "¿Descartar registro?"
+                    }
+                )
             },
             text = {
-
                 Text(
                     "La información que todavía no guardaste se perderá."
                 )
@@ -100,13 +87,10 @@ fun WellbeingFormScreen(
 
                 TextButton(
                     onClick = {
-
                         showDiscardDialog = false
-
                         onCancel()
                     }
                 ) {
-
                     Text("Descartar")
                 }
             },
@@ -114,11 +98,9 @@ fun WellbeingFormScreen(
 
                 TextButton(
                     onClick = {
-
                         showDiscardDialog = false
                     }
                 ) {
-
                     Text("Seguir editando")
                 }
             }
@@ -129,30 +111,24 @@ fun WellbeingFormScreen(
 
         AlertDialog(
             onDismissRequest = {
-
                 showClearDialog = false
             },
             title = {
-
                 Text("¿Limpiar formulario?")
             },
             text = {
-
                 Text(
-                    "Se quitarán las selecciones y observaciones de este formulario."
+                    "Se quitarán las selecciones y observaciones del formulario. Los cambios no se guardarán hasta que lo confirmes."
                 )
             },
             confirmButton = {
 
                 TextButton(
                     onClick = {
-
                         showClearDialog = false
-
                         onClearForm()
                     }
                 ) {
-
                     Text("Limpiar")
                 }
             },
@@ -160,11 +136,9 @@ fun WellbeingFormScreen(
 
                 TextButton(
                     onClick = {
-
                         showClearDialog = false
                     }
                 ) {
-
                     Text("Cancelar")
                 }
             }
@@ -194,26 +168,59 @@ fun WellbeingFormScreen(
             ) {
 
                 TextButton(
-                    enabled = !uiState.isSaving,
+                    enabled = !uiState.isBusy,
                     onClick = requestCancel
                 ) {
 
-                    Text("← Volver a bienestar")
+                    Text(
+                        if (uiState.isEditing) {
+                            "← Volver al historial"
+                        } else {
+                            "← Volver a bienestar"
+                        }
+                    )
                 }
 
                 Text(
-                    text = "Nuevo registro",
+                    text = if (uiState.isEditing) {
+                        "Editar registro"
+                    } else {
+                        "Nuevo registro"
+                    },
                     style =
                         MaterialTheme.typography.headlineLarge
                 )
 
                 Text(
-                    text = "Un espacio para registrar cómo te sientes.",
+                    text = if (uiState.isEditing) {
+                        "Corrige la información que guardaste anteriormente."
+                    } else {
+                        "Un espacio para registrar cómo te sientes."
+                    },
                     style =
                         MaterialTheme.typography.bodyLarge,
                     color =
                         MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (uiState.isEditing) {
+
+                    val formattedDate =
+                        DateFormat.getDateTimeInstance(
+                            DateFormat.MEDIUM,
+                            DateFormat.SHORT
+                        ).format(
+                            Date(uiState.recordedAtMillis)
+                        )
+
+                    Text(
+                        text = "Fecha original: $formattedDate",
+                        style =
+                            MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -270,16 +277,11 @@ fun WellbeingFormScreen(
                                         WellbeingOption(
                                             label = mood.label,
                                             selected =
-                                                uiState.isMoodSelected(
-                                                    mood
-                                                ),
+                                                uiState.isMoodSelected(mood),
                                             enabled =
                                                 uiState.formEnabled,
                                             onClick = {
-
-                                                onMoodChange(
-                                                    mood
-                                                )
+                                                onMoodChange(mood)
                                             },
                                             modifier =
                                                 Modifier.weight(1f)
@@ -292,14 +294,11 @@ fun WellbeingFormScreen(
                     if (uiState.mood != null) {
 
                         TextButton(
-                            enabled =
-                                uiState.formEnabled,
+                            enabled = uiState.formEnabled,
                             onClick = {
-
                                 onMoodChange(null)
                             }
                         ) {
-
                             Text("Quitar selección")
                         }
                     }
@@ -350,23 +349,16 @@ fun WellbeingFormScreen(
                             )
                     ) {
 
-                        RestQuality.entries.forEach {
-                                restQuality ->
+                        RestQuality.entries.forEach { rest ->
 
                             WellbeingOption(
-                                label =
-                                    restQuality.label,
+                                label = rest.label,
                                 selected =
-                                    uiState.isRestSelected(
-                                        restQuality
-                                    ),
+                                    uiState.isRestSelected(rest),
                                 enabled =
                                     uiState.formEnabled,
                                 onClick = {
-
-                                    onRestQualityChange(
-                                        restQuality
-                                    )
+                                    onRestQualityChange(rest)
                                 },
                                 modifier =
                                     Modifier.fillMaxWidth()
@@ -377,14 +369,11 @@ fun WellbeingFormScreen(
                     if (uiState.restQuality != null) {
 
                         TextButton(
-                            enabled =
-                                uiState.formEnabled,
+                            enabled = uiState.formEnabled,
                             onClick = {
-
                                 onRestQualityChange(null)
                             }
                         ) {
-
                             Text("Quitar selección")
                         }
                     }
@@ -432,10 +421,8 @@ fun WellbeingFormScreen(
                         placeholder =
                             "Escribe lo que quieras recordar...",
                         singleLine = false,
-                        enabled =
-                            uiState.formEnabled,
-                        isError =
-                            uiState.notesError != null,
+                        enabled = uiState.formEnabled,
+                        isError = uiState.notesError != null,
                         supportingText =
                             uiState.notesError
                                 ?: "${uiState.notesCharacterCount}/${WellbeingValidator.MAX_NOTES_LENGTH} caracteres"
@@ -465,18 +452,12 @@ fun WellbeingFormScreen(
                                 MaterialTheme.colorScheme.error
                         )
 
-                        Text(
-                            text = error,
-                            style =
-                                MaterialTheme.typography.bodyMedium
-                        )
+                        Text(text = error)
 
                         Text(
                             text = "La información sigue disponible en el formulario.",
                             style =
-                                MaterialTheme.typography.bodySmall,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.typography.bodySmall
                         )
                     }
                 }
@@ -488,14 +469,10 @@ fun WellbeingFormScreen(
             item {
 
                 Row(
-                    modifier =
-                        Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement =
-                        Arrangement.Center,
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                        Arrangement.Center
                 ) {
-
                     CircularProgressIndicator()
                 }
             }
@@ -511,7 +488,7 @@ fun WellbeingFormScreen(
             ) {
 
                 Text(
-                    text = "Tu información se guarda localmente en este dispositivo.",
+                    text = "Tu información se almacena localmente en este dispositivo.",
                     style =
                         MaterialTheme.typography.bodySmall,
                     color =
@@ -521,8 +498,7 @@ fun WellbeingFormScreen(
                 if (uiState.contentError != null) {
 
                     Text(
-                        text =
-                            "Agrega al menos un dato si deseas guardar el registro.",
+                        text = "Agrega al menos un dato para guardar el registro.",
                         style =
                             MaterialTheme.typography.bodySmall,
                         color =
@@ -531,13 +507,15 @@ fun WellbeingFormScreen(
                 }
 
                 VitaButton(
-                    text = if (uiState.isSaving) {
+                    text = when {
+                        uiState.isSaving ->
+                            "Guardando..."
 
-                        "Guardando..."
+                        uiState.isEditing ->
+                            "Guardar cambios"
 
-                    } else {
-
-                        "Guardar registro"
+                        else ->
+                            "Guardar registro"
                     },
                     enabled = uiState.canSave,
                     onClick = onSave
@@ -547,20 +525,17 @@ fun WellbeingFormScreen(
                     text = "Limpiar formulario",
                     enabled =
                         uiState.formEnabled &&
-                                uiState.hasDraft,
+                                uiState.hasContent,
                     onClick = {
-
                         showClearDialog = true
                     }
                 )
 
                 TextButton(
-                    modifier =
-                        Modifier.fillMaxWidth(),
-                    enabled = !uiState.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isBusy,
                     onClick = requestCancel
                 ) {
-
                     Text("Cancelar")
                 }
             }
@@ -577,9 +552,7 @@ fun WellbeingFormScreen(
 @Composable
 private fun WellbeingFormLightPreview() {
 
-    WellbeingFormPreview(
-        darkTheme = false
-    )
+    WellbeingFormPreview(darkTheme = false)
 }
 
 @Preview(
@@ -591,9 +564,7 @@ private fun WellbeingFormLightPreview() {
 @Composable
 private fun WellbeingFormDarkPreview() {
 
-    WellbeingFormPreview(
-        darkTheme = true
-    )
+    WellbeingFormPreview(darkTheme = true)
 }
 
 @Composable
@@ -601,9 +572,7 @@ private fun WellbeingFormPreview(
     darkTheme: Boolean
 ) {
 
-    VitaTrackTheme(
-        darkTheme = darkTheme
-    ) {
+    VitaTrackTheme(darkTheme = darkTheme) {
 
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -614,10 +583,8 @@ private fun WellbeingFormPreview(
             WellbeingFormScreen(
                 uiState = WellbeingUiState(
                     mood = MoodType.CALM,
-                    restQuality =
-                        RestQuality.RESTED,
-                    notes =
-                        "Observación de ejemplo.",
+                    restQuality = RestQuality.RESTED,
+                    notes = "Observación de ejemplo.",
                     recordedAtMillis = 1000L,
                     isLoading = false,
                     isFormOpen = true

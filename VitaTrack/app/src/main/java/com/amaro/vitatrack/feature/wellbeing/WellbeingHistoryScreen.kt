@@ -1,41 +1,143 @@
 package com.amaro.vitatrack.feature.wellbeing
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.DialogProperties
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.feature.wellbeing.components.WellbeingRecordCard
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun WellbeingHistoryScreen(
     uiState: WellbeingUiState,
     onRetry: () -> Unit,
+    onEdit: (Long) -> Unit,
+    onDeleteRequest: (Long) -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteCancel: () -> Unit,
+    onClearSuccessMessage: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
     BackHandler(enabled = true) {
 
-        if (!uiState.isSaving) {
+        when {
 
-            onBack()
+            uiState.isBusy -> Unit
+
+            uiState.recordToDelete != null ->
+                onDeleteCancel()
+
+            else ->
+                onBack()
         }
+    }
+
+    uiState.recordToDelete?.let { record ->
+
+        val formattedDate =
+            DateFormat.getDateTimeInstance(
+                DateFormat.MEDIUM,
+                DateFormat.SHORT
+            ).format(
+                Date(record.recordedAtMillis)
+            )
+
+        AlertDialog(
+            onDismissRequest = {
+
+                if (!uiState.isDeleting) {
+                    onDeleteCancel()
+                }
+            },
+            title = {
+                Text("¿Eliminar registro?")
+            },
+            text = {
+
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(
+                            VitaDimensions.spaceMedium
+                        )
+                ) {
+
+                    Text(
+                        "Se eliminará el registro del $formattedDate."
+                    )
+
+                    Text(
+                        text = "Los demás registros permanecerán guardados.",
+                        style =
+                            MaterialTheme.typography.bodySmall
+                    )
+
+                    Text(
+                        text = "Esta acción no se puede deshacer.",
+                        style =
+                            MaterialTheme.typography.bodySmall
+                    )
+
+                    if (uiState.isDeleting) {
+
+                        CircularProgressIndicator()
+                    }
+
+                    uiState.deleteError?.let { error ->
+
+                        Text(
+                            text = error,
+                            color =
+                                MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+
+                TextButton(
+                    enabled = !uiState.isBusy,
+                    onClick = onDeleteConfirm,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor =
+                            MaterialTheme.colorScheme.error
+                    )
+                ) {
+
+                    Text(
+                        if (uiState.isDeleting) {
+                            "Eliminando..."
+                        } else {
+                            "Eliminar"
+                        }
+                    )
+                }
+            },
+            dismissButton = {
+
+                TextButton(
+                    enabled = !uiState.isBusy,
+                    onClick = onDeleteCancel
+                ) {
+                    Text("Cancelar")
+                }
+            },
+            properties = DialogProperties(
+                dismissOnBackPress = !uiState.isDeleting,
+                dismissOnClickOutside = !uiState.isDeleting
+            )
+        )
     }
 
     LazyColumn(
@@ -59,10 +161,11 @@ fun WellbeingHistoryScreen(
             ) {
 
                 TextButton(
-                    enabled = !uiState.isSaving,
+                    enabled =
+                        !uiState.isBusy &&
+                                uiState.recordToDelete == null,
                     onClick = onBack
                 ) {
-
                     Text("← Volver a bienestar")
                 }
 
@@ -73,12 +176,35 @@ fun WellbeingHistoryScreen(
                 )
 
                 Text(
-                    text = "Consulta tus registros y observaciones anteriores.",
+                    text = "Consulta y administra tus registros anteriores.",
                     style =
                         MaterialTheme.typography.bodyMedium,
                     color =
                         MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        uiState.successMessage?.let { message ->
+
+            item {
+
+                VitaCard {
+
+                    Text(
+                        text = message,
+                        style =
+                            MaterialTheme.typography.titleMedium,
+                        color =
+                            MaterialTheme.colorScheme.secondary
+                    )
+
+                    TextButton(
+                        onClick = onClearSuccessMessage
+                    ) {
+                        Text("Cerrar")
+                    }
+                }
             }
         }
 
@@ -89,12 +215,9 @@ fun WellbeingHistoryScreen(
                 item {
 
                     Box(
-                        modifier =
-                            Modifier.fillMaxWidth(),
-                        contentAlignment =
-                            Alignment.Center
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
                     ) {
-
                         CircularProgressIndicator()
                     }
                 }
@@ -122,15 +245,12 @@ fun WellbeingHistoryScreen(
                             )
 
                             Text(
-                                text =
-                                    uiState.loadError.orEmpty(),
-                                style =
-                                    MaterialTheme.typography.bodyMedium
+                                text = uiState.loadError.orEmpty()
                             )
 
                             VitaOutlinedButton(
                                 text = "Reintentar",
-                                enabled = !uiState.isSaving,
+                                enabled = !uiState.isBusy,
                                 onClick = onRetry
                             )
                         }
@@ -145,8 +265,7 @@ fun WellbeingHistoryScreen(
                     VitaCard {
 
                         Column(
-                            modifier =
-                                Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment =
                                 Alignment.CenterHorizontally,
                             verticalArrangement =
@@ -166,13 +285,16 @@ fun WellbeingHistoryScreen(
                                 text = "Aquí aparecerá la información que decidas guardar.",
                                 style =
                                     MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
                                 color =
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             VitaOutlinedButton(
                                 text = "Volver a bienestar",
+                                enabled =
+                                    !uiState.isBusy &&
+                                            uiState.recordToDelete == null,
                                 onClick = onBack
                             )
                         }
@@ -209,11 +331,19 @@ fun WellbeingHistoryScreen(
 
                 items(
                     items = uiState.records,
-                    key = { record -> record.id }
+                    key = { it.id }
                 ) { record ->
 
                     WellbeingRecordCard(
-                        record = record
+                        record = record,
+                        actionsEnabled =
+                            uiState.canManageRecords,
+                        onEdit = {
+                            onEdit(record.id)
+                        },
+                        onDelete = {
+                            onDeleteRequest(record.id)
+                        }
                     )
                 }
             }

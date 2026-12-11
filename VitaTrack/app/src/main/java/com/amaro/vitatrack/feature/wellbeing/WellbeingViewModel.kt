@@ -17,9 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class WellbeingViewModel(
-
     private val repository: WellbeingRepository
-
 ) : ViewModel() {
 
     private val _uiState =
@@ -30,7 +28,6 @@ class WellbeingViewModel(
     private var observationJob: Job? = null
 
     init {
-
         observeRecords()
     }
 
@@ -39,7 +36,6 @@ class WellbeingViewModel(
         observationJob?.cancel()
 
         _uiState.update {
-
             it.copy(
                 isLoading = true,
                 loadError = null
@@ -54,7 +50,6 @@ class WellbeingViewModel(
                     .collect { records ->
 
                         _uiState.update {
-
                             it.copy(
                                 records = records,
                                 isLoading = false,
@@ -70,7 +65,6 @@ class WellbeingViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         isLoading = false,
                         loadError =
@@ -85,29 +79,59 @@ class WellbeingViewModel(
 
         val state = _uiState.value
 
-        if (state.isLoading ||
-            state.isSaving ||
+        if (
+            state.isLoading ||
+            state.isBusy ||
             state.loadError == null
         ) return
 
         observeRecords()
     }
 
-    fun startCreating() {
+    fun openHistory() {
 
         val state = _uiState.value
 
-        if (!state.canStartRecord) return
+        if (
+            state.isBusy ||
+            state.isFormOpen ||
+            state.recordToDelete != null
+        ) return
 
         _uiState.update {
+            it.copy(isHistoryOpen = true)
+        }
+    }
 
+    fun closeHistory() {
+
+        val state = _uiState.value
+
+        if (
+            state.isBusy ||
+            state.isFormOpen ||
+            state.recordToDelete != null
+        ) return
+
+        _uiState.update {
+            it.copy(isHistoryOpen = false)
+        }
+    }
+
+    fun startCreating() {
+
+        if (!_uiState.value.canStartRecord) return
+
+        _uiState.update {
             it.copy(
                 mood = null,
                 restQuality = null,
                 notes = "",
                 recordedAtMillis =
                     System.currentTimeMillis(),
+                editingRecord = null,
                 lastSavedRecordId = null,
+                isHistoryOpen = false,
                 isFormOpen = true,
                 saveError = null,
                 successMessage = null
@@ -115,14 +139,38 @@ class WellbeingViewModel(
         }
     }
 
-    fun onMoodChange(
-        value: MoodType?
-    ) {
+    fun startEditing(recordId: Long) {
+
+        val state = _uiState.value
+
+        if (!state.canManageRecords) return
+
+        val record = state.records.firstOrNull {
+            it.id == recordId
+        } ?: return
+
+        _uiState.update {
+            it.copy(
+                mood = record.mood,
+                restQuality = record.restQuality,
+                notes = record.notes,
+                recordedAtMillis =
+                    record.recordedAtMillis,
+                editingRecord = record,
+                lastSavedRecordId = null,
+                isHistoryOpen = true,
+                isFormOpen = true,
+                saveError = null,
+                successMessage = null
+            )
+        }
+    }
+
+    fun onMoodChange(value: MoodType?) {
 
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 mood = value,
                 saveError = null
@@ -137,7 +185,6 @@ class WellbeingViewModel(
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 restQuality = value,
                 saveError = null
@@ -145,14 +192,11 @@ class WellbeingViewModel(
         }
     }
 
-    fun onNotesChange(
-        value: String
-    ) {
+    fun onNotesChange(value: String) {
 
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 notes = value,
                 saveError = null
@@ -165,7 +209,6 @@ class WellbeingViewModel(
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             it.copy(
                 mood = null,
                 restQuality = null,
@@ -180,7 +223,6 @@ class WellbeingViewModel(
         if (!_uiState.value.formEnabled) return
 
         _uiState.update {
-
             resetForm(it)
         }
     }
@@ -190,17 +232,12 @@ class WellbeingViewModel(
     ): WellbeingUiState {
 
         return state.copy(
-
             mood = null,
-
             restQuality = null,
-
             notes = "",
-
             recordedAtMillis = 0L,
-
+            editingRecord = null,
             isFormOpen = false,
-
             saveError = null
         )
     }
@@ -211,16 +248,12 @@ class WellbeingViewModel(
 
         if (!state.formEnabled) return
 
-        val validationError =
-            state.validationError
+        val validationError = state.validationError
 
         if (validationError != null) {
 
             _uiState.update {
-
-                it.copy(
-                    saveError = validationError
-                )
+                it.copy(saveError = validationError)
             }
 
             return
@@ -229,19 +262,15 @@ class WellbeingViewModel(
         if (!state.canSave) return
 
         val record = WellbeingRecord(
-
+            id = state.editingRecord?.id ?: 0L,
             mood = state.mood,
-
             restQuality = state.restQuality,
-
             notes = state.notes.trim(),
-
             recordedAtMillis =
                 state.recordedAtMillis
         )
 
         _uiState.update {
-
             it.copy(
                 isSaving = true,
                 saveError = null,
@@ -253,18 +282,28 @@ class WellbeingViewModel(
 
             try {
 
-                val recordId =
+                val recordId = if (state.isEditing) {
+
+                    repository.update(record)
+
+                    record.id
+
+                } else {
+
                     repository.insert(record)
+                }
 
                 _uiState.update {
 
                     resetForm(it).copy(
-
-                        lastSavedRecordId =
-                            recordId,
-
+                        lastSavedRecordId = recordId,
+                        isHistoryOpen = state.isEditing,
                         successMessage =
-                            "Registro de bienestar guardado correctamente"
+                            if (state.isEditing) {
+                                "Registro actualizado correctamente"
+                            } else {
+                                "Registro de bienestar guardado correctamente"
+                            }
                     )
                 }
 
@@ -275,7 +314,6 @@ class WellbeingViewModel(
             } catch (_: Exception) {
 
                 _uiState.update {
-
                     it.copy(
                         saveError =
                             "No se pudo guardar el registro. Inténtalo nuevamente."
@@ -285,10 +323,101 @@ class WellbeingViewModel(
             } finally {
 
                 _uiState.update {
+                    it.copy(isSaving = false)
+                }
+            }
+        }
+    }
 
+    fun requestDelete(recordId: Long) {
+
+        val state = _uiState.value
+
+        if (!state.canManageRecords) return
+
+        val record = state.records.firstOrNull {
+            it.id == recordId
+        } ?: return
+
+        _uiState.update {
+            it.copy(
+                recordToDelete = record,
+                isHistoryOpen = true,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+    }
+
+    fun cancelDelete() {
+
+        if (_uiState.value.isBusy) return
+
+        _uiState.update {
+            it.copy(
+                recordToDelete = null,
+                deleteError = null
+            )
+        }
+    }
+
+    fun confirmDelete() {
+
+        val state = _uiState.value
+
+        if (
+            state.isBusy ||
+            state.isFormOpen
+        ) return
+
+        val record = state.recordToDelete ?: return
+
+        _uiState.update {
+            it.copy(
+                isDeleting = true,
+                deleteError = null,
+                successMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+
+            try {
+
+                repository.deleteById(record.id)
+
+                _uiState.update {
                     it.copy(
-                        isSaving = false
+                        recordToDelete = null,
+                        deleteError = null,
+                        lastSavedRecordId =
+                            if (it.lastSavedRecordId == record.id) {
+                                null
+                            } else {
+                                it.lastSavedRecordId
+                            },
+                        successMessage =
+                            "Registro eliminado correctamente"
                     )
+                }
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
+            } catch (_: Exception) {
+
+                _uiState.update {
+                    it.copy(
+                        deleteError =
+                            "No se pudo eliminar el registro. Inténtalo nuevamente."
+                    )
+                }
+
+            } finally {
+
+                _uiState.update {
+                    it.copy(isDeleting = false)
                 }
             }
         }
@@ -297,10 +426,7 @@ class WellbeingViewModel(
     fun clearSuccessMessage() {
 
         _uiState.update {
-
-            it.copy(
-                successMessage = null
-            )
+            it.copy(successMessage = null)
         }
     }
 
