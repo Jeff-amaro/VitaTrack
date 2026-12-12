@@ -1,20 +1,14 @@
 package com.amaro.vitatrack.feature.profile
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import com.amaro.vitatrack.core.designsystem.VitaDimensions
-import com.amaro.vitatrack.core.designsystem.components.VitaCard
-import com.amaro.vitatrack.core.designsystem.components.VitaSectionHeader
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.amaro.vitatrack.data.local.preferences.ProfilePreferences
+import com.amaro.vitatrack.data.repository.ProfileRepositoryImpl
 
 @Composable
 fun ProfileScreen(
@@ -23,60 +17,91 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     themeError: String? = null
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(VitaDimensions.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(
-            VitaDimensions.spaceLarge
+
+    val context =
+        LocalContext.current.applicationContext
+
+    // PERSISTENCIA LOCAL
+
+    val preferences = remember(context) {
+
+        ProfilePreferences(
+            context = context
         )
-    ) {
-        Text(
-            text = "Mi perfil",
-            style = MaterialTheme.typography.headlineLarge
-        )
-
-        VitaSectionHeader(
-            title = "Apariencia"
-        )
-
-        VitaCard {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = "Modo oscuro",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(
-                        text = if (darkMode) {
-                            "Activado"
-                        } else {
-                            "Desactivado"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Switch(
-                    checked = darkMode,
-                    onCheckedChange = onThemeChange
-                )
-            }
-        }
-
-        themeError?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
     }
+
+    // REPOSITORIO
+
+    val repository = remember(preferences) {
+
+        ProfileRepositoryImpl(
+            preferences = preferences
+        )
+    }
+
+    // FACTORY DEL VIEWMODEL
+
+    val factory = remember(repository) {
+
+        ProfileViewModel.factory(
+            repository = repository
+        )
+    }
+
+    // VIEWMODEL
+
+    val profileViewModel: ProfileViewModel =
+        viewModel(
+            factory = factory
+        )
+
+    // ESTADO REACTIVO
+
+    val uiState by profileViewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    // INTERFAZ DEL PERFIL
+
+    ProfileContentScreen(
+
+        uiState = uiState,
+
+        darkMode = darkMode,
+
+        onThemeChange = onThemeChange,
+
+        onStartEditing =
+            profileViewModel::startEditing,
+
+        onAliasChange =
+            profileViewModel::onAliasChange,
+
+        onSave =
+            profileViewModel::saveProfile,
+
+        onCancelEditing =
+            profileViewModel::cancelEditing,
+
+        onRequestClear =
+            profileViewModel::requestClearProfile,
+
+        onConfirmClear =
+            profileViewModel::confirmClearProfile,
+
+        onCancelClear =
+            profileViewModel::cancelClearProfile,
+
+        onRetry =
+            profileViewModel::retryLoading,
+
+        onDismissSuccess =
+            profileViewModel::clearSuccessMessage,
+
+        onDismissError =
+            profileViewModel::clearActionError,
+
+        modifier = modifier,
+
+        themeError = themeError
+    )
 }
