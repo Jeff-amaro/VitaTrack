@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.amaro.vitatrack.data.local.dao.ActivityDao
+import com.amaro.vitatrack.data.local.dao.DataManagementDao
 import com.amaro.vitatrack.data.local.dao.RoutineDao
 import com.amaro.vitatrack.data.local.dao.SessionDao
 import com.amaro.vitatrack.data.local.dao.WellbeingDao
@@ -27,20 +28,17 @@ import com.amaro.vitatrack.data.local.entity.WellbeingEntity
     version = 4,
     exportSchema = true
 )
-abstract class VitaTrackDatabase :
-    RoomDatabase() {
+abstract class VitaTrackDatabase : RoomDatabase() {
 
-    abstract fun activityDao():
-            ActivityDao
+    abstract fun activityDao(): ActivityDao
 
-    abstract fun routineDao():
-            RoutineDao
+    abstract fun routineDao(): RoutineDao
 
-    abstract fun sessionDao():
-            SessionDao
+    abstract fun sessionDao(): SessionDao
 
-    abstract fun wellbeingDao():
-            WellbeingDao
+    abstract fun wellbeingDao(): WellbeingDao
+
+    abstract fun dataManagementDao(): DataManagementDao
 
     companion object {
 
