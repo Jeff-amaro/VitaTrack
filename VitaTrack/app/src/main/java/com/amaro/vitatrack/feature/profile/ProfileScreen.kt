@@ -1,27 +1,30 @@
 package com.amaro.vitatrack.feature.profile
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.amaro.vitatrack.core.designsystem.VitaDimensions
+import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.data.local.preferences.ProfilePreferences
 import com.amaro.vitatrack.data.repository.ProfileRepositoryImpl
+import com.amaro.vitatrack.feature.reminder.ReminderRoute
+import com.amaro.vitatrack.feature.reminder.ReminderViewModel
 
 @Composable
 fun ProfileScreen(
     darkMode: Boolean,
     onThemeChange: (Boolean) -> Unit,
+    reminderViewModel: ReminderViewModel,
     modifier: Modifier = Modifier,
     themeError: String? = null
 ) {
 
     val context =
         LocalContext.current.applicationContext
-
-    // PERSISTENCIA LOCAL
 
     val preferences = remember(context) {
 
@@ -30,16 +33,12 @@ fun ProfileScreen(
         )
     }
 
-    // REPOSITORIO
-
     val repository = remember(preferences) {
 
         ProfileRepositoryImpl(
             preferences = preferences
         )
     }
-
-    // FACTORY DEL VIEWMODEL
 
     val factory = remember(repository) {
 
@@ -48,60 +47,88 @@ fun ProfileScreen(
         )
     }
 
-    // VIEWMODEL
-
     val profileViewModel: ProfileViewModel =
         viewModel(
             factory = factory
         )
 
-    // ESTADO REACTIVO
-
     val uiState by profileViewModel.uiState
         .collectAsStateWithLifecycle()
 
-    // INTERFAZ DEL PERFIL
+    var showReminders by rememberSaveable {
 
-    ProfileContentScreen(
+        mutableStateOf(false)
+    }
 
-        uiState = uiState,
+    if (showReminders) {
 
-        darkMode = darkMode,
+        ReminderRoute(
+            reminderViewModel = reminderViewModel,
+            onBack = {
+                showReminders = false
+            },
+            modifier = modifier
+        )
 
-        onThemeChange = onThemeChange,
+    } else {
 
-        onStartEditing =
-            profileViewModel::startEditing,
+        Column(
+            modifier = modifier.fillMaxSize()
+        ) {
 
-        onAliasChange =
-            profileViewModel::onAliasChange,
+            ProfileContentScreen(
+                uiState = uiState,
+                darkMode = darkMode,
+                onThemeChange = onThemeChange,
 
-        onSave =
-            profileViewModel::saveProfile,
+                onStartEditing =
+                    profileViewModel::startEditing,
 
-        onCancelEditing =
-            profileViewModel::cancelEditing,
+                onAliasChange =
+                    profileViewModel::onAliasChange,
 
-        onRequestClear =
-            profileViewModel::requestClearProfile,
+                onSave =
+                    profileViewModel::saveProfile,
 
-        onConfirmClear =
-            profileViewModel::confirmClearProfile,
+                onCancelEditing =
+                    profileViewModel::cancelEditing,
 
-        onCancelClear =
-            profileViewModel::cancelClearProfile,
+                onRequestClear =
+                    profileViewModel::requestClearProfile,
 
-        onRetry =
-            profileViewModel::retryLoading,
+                onConfirmClear =
+                    profileViewModel::confirmClearProfile,
 
-        onDismissSuccess =
-            profileViewModel::clearSuccessMessage,
+                onCancelClear =
+                    profileViewModel::cancelClearProfile,
 
-        onDismissError =
-            profileViewModel::clearActionError,
+                onRetry =
+                    profileViewModel::retryLoading,
 
-        modifier = modifier,
+                onDismissSuccess =
+                    profileViewModel::clearSuccessMessage,
 
-        themeError = themeError
-    )
+                onDismissError =
+                    profileViewModel::clearActionError,
+
+                modifier = Modifier.weight(1f),
+
+                themeError = themeError
+            )
+
+            VitaOutlinedButton(
+                text = "Recordatorios",
+                onClick = {
+                    showReminders = true
+                },
+                enabled = !uiState.isEditing &&
+                        !uiState.isBusy &&
+                        !uiState.isClearConfirmationOpen,
+                modifier = Modifier.padding(
+                    horizontal = VitaDimensions.screenPadding,
+                    vertical = VitaDimensions.spaceSmall
+                )
+            )
+        }
+    }
 }

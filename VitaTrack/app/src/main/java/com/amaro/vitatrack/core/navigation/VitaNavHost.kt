@@ -12,6 +12,7 @@ import com.amaro.vitatrack.feature.home.HomeScreen
 import com.amaro.vitatrack.feature.profile.ProfileScreen
 import com.amaro.vitatrack.feature.records.RecordsHubScreen
 import com.amaro.vitatrack.feature.records.RecordsViewModel
+import com.amaro.vitatrack.feature.reminder.ReminderViewModel
 import com.amaro.vitatrack.feature.training.TrainingScreen
 
 @Composable
@@ -20,6 +21,7 @@ fun VitaNavHost(
     darkMode: Boolean,
     onThemeChange: (Boolean) -> Unit,
     recordsViewModel: RecordsViewModel,
+    reminderViewModel: ReminderViewModel,
     modifier: Modifier = Modifier,
     themeError: String? = null
 ) {
@@ -78,8 +80,9 @@ fun VitaNavHost(
 
             ProfileScreen(
                 darkMode = darkMode,
-                onThemeChange =
-                    onThemeChange,
+                onThemeChange = onThemeChange,
+                reminderViewModel =
+                    reminderViewModel,
                 themeError = themeError
             )
         }

@@ -20,9 +20,13 @@ import androidx.navigation.compose.rememberNavController
 import com.amaro.vitatrack.core.designsystem.ThemeViewModel
 import com.amaro.vitatrack.core.navigation.VitaNavigationBar
 import com.amaro.vitatrack.core.navigation.VitaNavHost
+import com.amaro.vitatrack.core.notification.AndroidReminderAlarmGateway
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
+import com.amaro.vitatrack.data.local.preferences.ReminderPreferences
 import com.amaro.vitatrack.data.repository.ActivityRepositoryImpl
+import com.amaro.vitatrack.data.repository.ReminderRepositoryImpl
 import com.amaro.vitatrack.feature.records.RecordsViewModel
+import com.amaro.vitatrack.feature.reminder.ReminderViewModel
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
 class MainActivity : ComponentActivity() {
@@ -42,6 +46,29 @@ class MainActivity : ComponentActivity() {
         RecordsViewModel.factory(repository)
     }
 
+    private val reminderViewModelFactory by lazy {
+
+        val preferences =
+            ReminderPreferences(
+                applicationContext
+            )
+
+        val repository =
+            ReminderRepositoryImpl(
+                preferences
+            )
+
+        val gateway =
+            AndroidReminderAlarmGateway(
+                applicationContext
+            )
+
+        ReminderViewModel.factory(
+            repository = repository,
+            alarmGateway = gateway
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
 
         super.onCreate(savedInstanceState)
@@ -56,6 +83,11 @@ class MainActivity : ComponentActivity() {
             val recordsViewModel: RecordsViewModel =
                 viewModel(
                     factory = recordsViewModelFactory
+                )
+
+            val reminderViewModel: ReminderViewModel =
+                viewModel(
+                    factory = reminderViewModelFactory
                 )
 
             val darkMode by themeViewModel.darkMode
@@ -116,6 +148,7 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         launchSingleTop = true
+
                                         restoreState = true
                                     }
                                 }
@@ -131,6 +164,8 @@ class MainActivity : ComponentActivity() {
                             themeViewModel::setDarkMode,
                         recordsViewModel =
                             recordsViewModel,
+                        reminderViewModel =
+                            reminderViewModel,
                         themeError = themeError,
                         modifier =
                             Modifier.padding(innerPadding)
