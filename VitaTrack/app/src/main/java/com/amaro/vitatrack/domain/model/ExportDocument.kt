@@ -1,5 +1,7 @@
 package com.amaro.vitatrack.domain.model
 
+import java.io.OutputStream
+
 data class ExportDocument(
     val fileName: String,
     val format: ExportFormat,
@@ -28,10 +30,21 @@ data class ExportDocument(
     val mimeType: String
         get() = format.mimeType
 
-    val sizeInBytes: Int
-        get() = content.toByteArray(Charsets.UTF_8).size
+    val sizeInBytes: Int =
+        content.toByteArray(Charsets.UTF_8).size
 
     fun toByteArray(): ByteArray {
         return content.toByteArray(Charsets.UTF_8)
+    }
+
+    fun writeTo(outputStream: OutputStream) {
+
+        outputStream
+            .bufferedWriter(Charsets.UTF_8)
+            .use { writer ->
+
+                writer.write(content)
+                writer.flush()
+            }
     }
 }

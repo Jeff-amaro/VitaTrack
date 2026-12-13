@@ -9,7 +9,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,7 +34,6 @@ fun DataManagementRoute(
 ) {
 
     val context = LocalContext.current
-
     val appContext = context.applicationContext
 
     val factory = remember(appContext) {
@@ -42,31 +44,26 @@ fun DataManagementRoute(
         val exerciseRepository =
             ExerciseRepositoryImpl()
 
-        val exportRepository =
-            ExportRepositoryImpl(
-
-                activityRepository =
-                    ActivityRepositoryImpl(
-                        database.activityDao()
-                    ),
-
-                sessionRepository =
-                    SessionRepositoryImpl(
-                        database.sessionDao(),
-                        exerciseRepository
-                    ),
-
-                wellbeingRepository =
-                    WellbeingRepositoryImpl(
-                        database.wellbeingDao()
-                    ),
-
-                routineRepository =
-                    RoutineRepositoryImpl(
-                        database.routineDao(),
-                        exerciseRepository
-                    )
-            )
+        val exportRepository = ExportRepositoryImpl(
+            activityRepository =
+                ActivityRepositoryImpl(
+                    database.activityDao()
+                ),
+            sessionRepository =
+                SessionRepositoryImpl(
+                    database.sessionDao(),
+                    exerciseRepository
+                ),
+            wellbeingRepository =
+                WellbeingRepositoryImpl(
+                    database.wellbeingDao()
+                ),
+            routineRepository =
+                RoutineRepositoryImpl(
+                    database.routineDao(),
+                    exerciseRepository
+                )
+        )
 
         val managementRepository =
             DataManagementRepositoryImpl(database)
@@ -83,18 +80,29 @@ fun DataManagementRoute(
     val uiState by dataViewModel.uiState
         .collectAsStateWithLifecycle()
 
+    var isDocumentPickerOpen by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     LaunchedEffect(dataViewModel) {
 
         dataViewModel.refreshInventory()
     }
 
-    // SELECTOR DE DOCUMENTOS
+    LaunchedEffect(uiState.pendingDocument) {
+
+        if (uiState.pendingDocument == null) {
+            isDocumentPickerOpen = false
+        }
+    }
 
     val documentLauncher =
         rememberLauncherForActivityResult(
             contract =
                 ActivityResultContracts.StartActivityForResult()
         ) { result ->
+
+            isDocumentPickerOpen = false
 
             val uri =
                 if (result.resultCode == Activity.RESULT_OK) {
@@ -118,14 +126,7 @@ fun DataManagementRoute(
                             "No se pudo abrir el archivo"
                         )
 
-                    output.use { stream ->
-
-                        stream.write(
-                            document.toByteArray()
-                        )
-
-                        stream.flush()
-                    }
+                    document.writeTo(output)
                 }
 
             } else {
@@ -136,22 +137,21 @@ fun DataManagementRoute(
 
     val handleBack: () -> Unit = {
 
-        if (uiState.canNavigateBack) {
+        if (uiState.canNavigateBack &&
+            !isDocumentPickerOpen
+        ) {
 
             when {
 
                 uiState.isDeleteConfirmationOpen -> {
-
                     dataViewModel.cancelDeletion()
                 }
 
                 uiState.isAwaitingDestination -> {
-
                     dataViewModel.cancelExport()
                 }
 
                 else -> {
-
                     onBack()
                 }
             }
@@ -190,7 +190,8 @@ fun DataManagementRoute(
                 uiState.pendingDocument
 
             if (document != null &&
-                uiState.canSaveDocument
+                uiState.canSaveDocument &&
+                !isDocumentPickerOpen
             ) {
 
                 val intent =
@@ -210,11 +211,15 @@ fun DataManagementRoute(
                         )
                     }
 
+                isDocumentPickerOpen = true
+
                 try {
 
                     documentLauncher.launch(intent)
 
                 } catch (_: Exception) {
+
+                    isDocumentPickerOpen = false
 
                     Toast.makeText(
                         context,
@@ -225,8 +230,12 @@ fun DataManagementRoute(
             }
         },
 
-        onCancelExport =
-            dataViewModel::cancelExport,
+        onCancelExport = {
+
+            if (!isDocumentPickerOpen) {
+                dataViewModel.cancelExport()
+            }
+        },
 
         onDeletionCategoryToggle =
             dataViewModel::onDeletionCategoryToggle,
