@@ -10,7 +10,7 @@ val LightOnPrimary = Color(0xFFFFFFFF)
 val LightPrimaryContainer = Color(0xFFE9E4FF)
 val LightOnPrimaryContainer = Color(0xFF25166D)
 
-val LightSecondary = Color(0xFF287D68)
+val LightSecondary = Color(0xFF236F5D)
 val LightOnSecondary = Color(0xFFFFFFFF)
 
 val LightSecondaryContainer = Color(0xFFD8F3EA)
@@ -21,9 +21,9 @@ val LightSurface = Color(0xFFFFFFFF)
 val LightSurfaceVariant = Color(0xFFEBEDF3)
 
 val LightTextPrimary = Color(0xFF18212F)
-val LightTextSecondary = Color(0xFF606B7B)
+val LightTextSecondary = Color(0xFF505C6C)
 
-val LightOutline = Color(0xFF7A8494)
+val LightOutline = Color(0xFF6A7585)
 val LightOutlineVariant = Color(0xFFDCE1E9)
 
 val LightError = Color(0xFFBA1A1A)
@@ -48,9 +48,9 @@ val DarkSurface = Color(0xFF1B2430)
 val DarkSurfaceVariant = Color(0xFF263342)
 
 val DarkTextPrimary = Color(0xFFF5F7FA)
-val DarkTextSecondary = Color(0xFFA9B6C5)
+val DarkTextSecondary = Color(0xFFB8C4D2)
 
-val DarkOutline = Color(0xFF8795A6)
+val DarkOutline = Color(0xFF98A6B7)
 val DarkOutlineVariant = Color(0xFF354252)
 
 val DarkError = Color(0xFFFFB4AB)
