@@ -11,6 +11,7 @@ import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.data.local.preferences.ProfilePreferences
 import com.amaro.vitatrack.data.repository.ProfileRepositoryImpl
+import com.amaro.vitatrack.feature.datamanagement.DataManagementRoute
 import com.amaro.vitatrack.feature.reminder.ReminderRoute
 import com.amaro.vitatrack.feature.reminder.ReminderViewModel
 
@@ -60,75 +61,114 @@ fun ProfileScreen(
         mutableStateOf(false)
     }
 
-    if (showReminders) {
+    var showDataManagement by rememberSaveable {
 
-        ReminderRoute(
-            reminderViewModel = reminderViewModel,
-            onBack = {
-                showReminders = false
-            },
-            modifier = modifier
-        )
+        mutableStateOf(false)
+    }
 
-    } else {
+    when {
 
-        Column(
-            modifier = modifier.fillMaxSize()
-        ) {
+        showReminders -> {
 
-            ProfileContentScreen(
-                uiState = uiState,
-                darkMode = darkMode,
-                onThemeChange = onThemeChange,
-
-                onStartEditing =
-                    profileViewModel::startEditing,
-
-                onAliasChange =
-                    profileViewModel::onAliasChange,
-
-                onSave =
-                    profileViewModel::saveProfile,
-
-                onCancelEditing =
-                    profileViewModel::cancelEditing,
-
-                onRequestClear =
-                    profileViewModel::requestClearProfile,
-
-                onConfirmClear =
-                    profileViewModel::confirmClearProfile,
-
-                onCancelClear =
-                    profileViewModel::cancelClearProfile,
-
-                onRetry =
-                    profileViewModel::retryLoading,
-
-                onDismissSuccess =
-                    profileViewModel::clearSuccessMessage,
-
-                onDismissError =
-                    profileViewModel::clearActionError,
-
-                modifier = Modifier.weight(1f),
-
-                themeError = themeError
-            )
-
-            VitaOutlinedButton(
-                text = "Recordatorios",
-                onClick = {
-                    showReminders = true
+            ReminderRoute(
+                reminderViewModel = reminderViewModel,
+                onBack = {
+                    showReminders = false
                 },
-                enabled = !uiState.isEditing &&
-                        !uiState.isBusy &&
-                        !uiState.isClearConfirmationOpen,
-                modifier = Modifier.padding(
-                    horizontal = VitaDimensions.screenPadding,
-                    vertical = VitaDimensions.spaceSmall
-                )
+                modifier = modifier
             )
+        }
+
+        showDataManagement -> {
+
+            DataManagementRoute(
+                onBack = {
+                    showDataManagement = false
+                },
+                modifier = modifier
+            )
+        }
+
+        else -> {
+
+            Column(
+                modifier = modifier.fillMaxSize()
+            ) {
+
+                ProfileContentScreen(
+                    uiState = uiState,
+
+                    darkMode = darkMode,
+
+                    onThemeChange = onThemeChange,
+
+                    onStartEditing =
+                        profileViewModel::startEditing,
+
+                    onAliasChange =
+                        profileViewModel::onAliasChange,
+
+                    onSave =
+                        profileViewModel::saveProfile,
+
+                    onCancelEditing =
+                        profileViewModel::cancelEditing,
+
+                    onRequestClear =
+                        profileViewModel::requestClearProfile,
+
+                    onConfirmClear =
+                        profileViewModel::confirmClearProfile,
+
+                    onCancelClear =
+                        profileViewModel::cancelClearProfile,
+
+                    onRetry =
+                        profileViewModel::retryLoading,
+
+                    onDismissSuccess =
+                        profileViewModel::clearSuccessMessage,
+
+                    onDismissError =
+                        profileViewModel::clearActionError,
+
+                    modifier = Modifier.weight(1f),
+
+                    themeError = themeError
+                )
+
+                val canOpenSettings =
+                    !uiState.isEditing &&
+                            !uiState.isBusy &&
+                            !uiState.isClearConfirmationOpen
+
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = VitaDimensions.screenPadding,
+                        vertical = VitaDimensions.spaceSmall
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(
+                        VitaDimensions.spaceSmall
+                    )
+                ) {
+
+                    VitaOutlinedButton(
+                        text = "Recordatorios",
+                        onClick = {
+                            showReminders = true
+                        },
+                        enabled = canOpenSettings
+                    )
+
+                    VitaOutlinedButton(
+                        text = "Gestionar datos",
+                        onClick = {
+                            showDataManagement = true
+                        },
+                        enabled = canOpenSettings
+                    )
+                }
+            }
         }
     }
 }
