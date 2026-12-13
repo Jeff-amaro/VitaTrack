@@ -47,4 +47,12 @@ data class ExportDocument(
                 writer.flush()
             }
     }
+
+    override fun toString(): String {
+
+        return "ExportDocument(" +
+                "format=${format.name}, " +
+                "totalRecords=$totalRecords, " +
+                "content=[PROTEGIDO])"
+    }
 }

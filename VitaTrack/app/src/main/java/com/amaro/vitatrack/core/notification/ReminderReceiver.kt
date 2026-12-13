@@ -21,8 +21,7 @@ class ReminderReceiver : BroadcastReceiver() {
         intent: Intent
     ) {
 
-        val action =
-            intent.action ?: return
+        val action = intent.action ?: return
 
         val isReminder =
             action == ReminderScheduler.ACTION_REMINDER
@@ -34,7 +33,6 @@ class ReminderReceiver : BroadcastReceiver() {
                     action == Intent.ACTION_MY_PACKAGE_REPLACED
 
         if (!isReminder && !isReschedule) {
-
             return
         }
 
@@ -61,9 +59,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val pendingResult = goAsync()
 
-        CoroutineScope(
-            Dispatchers.IO
-        ).launch {
+        CoroutineScope(Dispatchers.IO).launch {
 
             try {
 
@@ -80,14 +76,10 @@ class ReminderReceiver : BroadcastReceiver() {
                                 )
 
                             val scheduler =
-                                ReminderScheduler(
-                                    appContext
-                                )
+                                ReminderScheduler(appContext)
 
                             val notifier =
-                                ReminderNotifier(
-                                    appContext
-                                )
+                                ReminderNotifier(appContext)
 
                             val settings =
                                 repository
@@ -107,10 +99,8 @@ class ReminderReceiver : BroadcastReceiver() {
                             if (isReminder) {
 
                                 val matchesSettings =
-                                    settings.hour ==
-                                            scheduledHour &&
-                                            settings.minute ==
-                                            scheduledMinute
+                                    settings.hour == scheduledHour &&
+                                            settings.minute == scheduledMinute
 
                                 val validDelivery =
                                     ReminderTimeCalculator
@@ -129,8 +119,6 @@ class ReminderReceiver : BroadcastReceiver() {
                                 }
                             }
 
-                            // Programar la siguiente fecha.
-
                             scheduler.schedule(
                                 settings = settings,
                                 nowMillis = nowMillis
@@ -138,15 +126,11 @@ class ReminderReceiver : BroadcastReceiver() {
                         }
                 }
 
-            } catch (exception: Exception) {
+            } catch (_: Exception) {
 
                 Log.e(
-
                     "ReminderReceiver",
-
-                    "No se pudo gestionar el recordatorio",
-
-                    exception
+                    "No se pudo gestionar el recordatorio"
                 )
 
             } finally {
