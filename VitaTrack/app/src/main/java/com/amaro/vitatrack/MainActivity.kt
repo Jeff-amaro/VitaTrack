@@ -22,9 +22,16 @@ import com.amaro.vitatrack.core.navigation.VitaNavigationBar
 import com.amaro.vitatrack.core.navigation.VitaNavHost
 import com.amaro.vitatrack.core.notification.AndroidReminderAlarmGateway
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
+import com.amaro.vitatrack.data.local.preferences.ProfilePreferences
 import com.amaro.vitatrack.data.local.preferences.ReminderPreferences
 import com.amaro.vitatrack.data.repository.ActivityRepositoryImpl
+import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
+import com.amaro.vitatrack.data.repository.ProfileRepositoryImpl
 import com.amaro.vitatrack.data.repository.ReminderRepositoryImpl
+import com.amaro.vitatrack.data.repository.RoutineRepositoryImpl
+import com.amaro.vitatrack.data.repository.SessionRepositoryImpl
+import com.amaro.vitatrack.data.repository.WellbeingRepositoryImpl
+import com.amaro.vitatrack.feature.home.HomeViewModel
 import com.amaro.vitatrack.feature.records.RecordsViewModel
 import com.amaro.vitatrack.feature.reminder.ReminderViewModel
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
@@ -69,6 +76,42 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private val homeViewModelFactory by lazy {
+
+        val database =
+            VitaTrackDatabase.getInstance(
+                applicationContext
+            )
+
+        val exerciseRepository =
+            ExerciseRepositoryImpl()
+
+        HomeViewModel.factory(
+            activityRepository =
+                ActivityRepositoryImpl(
+                    database.activityDao()
+                ),
+            sessionRepository =
+                SessionRepositoryImpl(
+                    sessionDao = database.sessionDao(),
+                    exerciseRepository = exerciseRepository
+                ),
+            wellbeingRepository =
+                WellbeingRepositoryImpl(
+                    database.wellbeingDao()
+                ),
+            routineRepository =
+                RoutineRepositoryImpl(
+                    routineDao = database.routineDao(),
+                    exerciseRepository = exerciseRepository
+                ),
+            profileRepository =
+                ProfileRepositoryImpl(
+                    ProfilePreferences(applicationContext)
+                )
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
 
         super.onCreate(savedInstanceState)
@@ -88,6 +131,11 @@ class MainActivity : ComponentActivity() {
             val reminderViewModel: ReminderViewModel =
                 viewModel(
                     factory = reminderViewModelFactory
+                )
+
+            val homeViewModel: HomeViewModel =
+                viewModel(
+                    factory = homeViewModelFactory
                 )
 
             val darkMode by themeViewModel.darkMode
@@ -166,6 +214,8 @@ class MainActivity : ComponentActivity() {
                             recordsViewModel,
                         reminderViewModel =
                             reminderViewModel,
+                        homeViewModel =
+                            homeViewModel,
                         themeError = themeError,
                         modifier =
                             Modifier.padding(innerPadding)

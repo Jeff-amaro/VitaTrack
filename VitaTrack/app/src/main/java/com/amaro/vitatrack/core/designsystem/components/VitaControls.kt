@@ -63,8 +63,8 @@ fun VitaStatCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = label.uppercase(),
-                style = VitaTextStyles.overline,
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
