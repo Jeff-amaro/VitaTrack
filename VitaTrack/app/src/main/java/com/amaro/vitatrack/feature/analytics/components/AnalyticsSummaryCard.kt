@@ -1,155 +1,135 @@
 package com.amaro.vitatrack.feature.analytics.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
-import com.amaro.vitatrack.core.designsystem.components.VitaCard
+import com.amaro.vitatrack.core.designsystem.components.VitaHeroCard
+import com.amaro.vitatrack.core.designsystem.components.VitaStatCard
+import com.amaro.vitatrack.domain.model.AnalyticsDateRange
 import com.amaro.vitatrack.domain.model.AnalyticsSummary
-import com.amaro.vitatrack.domain.model.CalendarEntryType
-import com.amaro.vitatrack.feature.calendar.components.calendarEntryColor
+import com.amaro.vitatrack.feature.calendar.components.calendarMonthName
+import com.amaro.vitatrack.ui.theme.VitaTextStyles
+import com.amaro.vitatrack.ui.theme.VitaTheme
 
-@Composable
-fun AnalyticsSummaryCard(
-    summary: AnalyticsSummary,
-    modifier: Modifier = Modifier
-) {
+fun formatAnalyticsRange(range: AnalyticsDateRange): String {
 
-    VitaCard(modifier = modifier) {
+    val start = range.startDate
+    val end = range.endDate
 
-        Column(
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceLarge
-                )
-        ) {
+    val startMonth = calendarMonthName(start.calendarMonth)
+    val endMonth = calendarMonthName(end.calendarMonth)
 
-            Text(
-                text = "Estadísticas personales",
-                style =
-                    MaterialTheme.typography.titleLarge
-            )
+    return when {
 
-            Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceExtraSmall
-                    )
-            ) {
+        start == end -> "${start.day} de $startMonth"
 
-                Text(
-                    text = "Total de registros almacenados",
-                    style =
-                        MaterialTheme.typography.bodyMedium,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        start.year == end.year && start.month == end.month ->
+            "${start.day} - ${end.day} de $startMonth"
 
-                Text(
-                    text =
-                        summary.totalRecords.toString(),
-                    style =
-                        MaterialTheme.typography.displaySmall,
-                    fontWeight =
-                        FontWeight.SemiBold,
-                    color =
-                        MaterialTheme.colorScheme.onSurface
-                )
-            }
+        start.year == end.year ->
+            "${start.day} $startMonth - ${end.day} $endMonth"
 
-            HorizontalDivider(
-                color =
-                    MaterialTheme.colorScheme.outlineVariant
-            )
-
-            CalendarEntryType.entries.forEach { type ->
-
-                AnalyticsSummaryRow(
-
-                    type = type,
-
-                    count = summary.countFor(type)
-                )
-            }
-        }
+        else ->
+            "${start.day} $startMonth ${start.year} - ${end.day} $endMonth ${end.year}"
     }
 }
 
 @Composable
-private fun AnalyticsSummaryRow(
-    type: CalendarEntryType,
-    count: Int
+fun AnalyticsHeroCard(
+    summary: AnalyticsSummary,
+    modifier: Modifier = Modifier
 ) {
 
-    val color =
-        calendarEntryColor(type)
+    val colors = VitaTheme.colors
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment =
-            Alignment.CenterVertically,
-        horizontalArrangement =
-            Arrangement.spacedBy(
-                VitaDimensions.spaceMedium
-            )
-    ) {
+    val total = summary.totalRecords
 
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .background(
-                    color = color.copy(
-                        alpha = 0.12f
-                    ),
-                    shape = RoundedCornerShape(
-                        VitaDimensions.radiusMedium
-                    )
-                ),
-            contentAlignment =
-                Alignment.Center
-        ) {
+    val totalLabel = if (total == 1L) {
+        "REGISTRO"
+    } else {
+        "REGISTROS"
+    }
 
-            Text(
-                text = when (type) {
-
-                    CalendarEntryType.ACTIVITY ->
-                        "A"
-
-                    CalendarEntryType.SESSION ->
-                        "S"
-
-                    CalendarEntryType.WELLBEING ->
-                        "B"
-                },
-                style =
-                    MaterialTheme.typography.titleMedium,
-                fontWeight =
-                    FontWeight.SemiBold,
-                color = color
-            )
-        }
+    VitaHeroCard(modifier = modifier) {
 
         Text(
-            text = type.label,
-            modifier = Modifier.weight(1f),
-            style =
-                MaterialTheme.typography.bodyLarge
+            text = formatAnalyticsRange(summary.dateRange)
+                .uppercase(),
+            style = VitaTextStyles.overline,
+            color = colors.heroMuted
+        )
+
+        Spacer(
+            modifier = Modifier.height(
+                VitaDimensions.spaceSmall
+            )
         )
 
         Text(
-            text = count.toString(),
-            style =
-                MaterialTheme.typography.titleLarge,
-            fontWeight =
-                FontWeight.Medium
+            text = "$total\n$totalLabel",
+            style = MaterialTheme.typography.displayMedium,
+            color = colors.heroText
+        )
+
+        Spacer(
+            modifier = Modifier.height(
+                VitaDimensions.spaceSmall
+            )
+        )
+
+        Text(
+            text = "Total de registros almacenados",
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            ),
+            color = colors.heroMuted
+        )
+    }
+}
+
+@Composable
+fun AnalyticsStatsRow(
+    summary: AnalyticsSummary,
+    modifier: Modifier = Modifier
+) {
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(
+            VitaDimensions.spaceSmall
+        ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+
+        VitaStatCard(
+            value = summary.activityCount.toString(),
+            label = "Actividades",
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterHorizontally
+        )
+
+        VitaStatCard(
+            value = summary.sessionCount.toString(),
+            label = "Sesiones",
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterHorizontally
+        )
+
+        VitaStatCard(
+            value = summary.wellbeingCount.toString(),
+            label = "Bienestar",
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterHorizontally
         )
     }
 }

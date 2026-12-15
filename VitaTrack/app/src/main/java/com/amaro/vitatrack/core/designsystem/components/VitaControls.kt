@@ -38,7 +38,8 @@ fun VitaStatCard(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
-    valueColor: androidx.compose.ui.graphics.Color = VitaTheme.colors.textPrimary
+    valueColor: androidx.compose.ui.graphics.Color = VitaTheme.colors.textPrimary,
+    contentAlignment: Alignment.Horizontal = Alignment.Start
 ) {
     val colors = VitaTheme.colors
 
@@ -53,7 +54,8 @@ fun VitaStatCard(
                 horizontal = VitaDimensions.spaceMedium,
                 vertical = VitaDimensions.spaceMedium
             ),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalAlignment = contentAlignment
         ) {
             Text(
                 text = value,

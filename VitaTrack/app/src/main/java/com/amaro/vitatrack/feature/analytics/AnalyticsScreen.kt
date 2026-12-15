@@ -1,24 +1,37 @@
 package com.amaro.vitatrack.feature.analytics
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
-import com.amaro.vitatrack.core.designsystem.components.VitaCard
+import com.amaro.vitatrack.core.designsystem.components.VitaEmptyState
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
+import com.amaro.vitatrack.core.designsystem.components.VitaScreenHeader
+import com.amaro.vitatrack.core.designsystem.icons.VitaIcons
 import com.amaro.vitatrack.domain.model.AnalyticsPeriod
 import com.amaro.vitatrack.domain.model.AnalyticsSummary
 import com.amaro.vitatrack.domain.model.CalendarDate
 import com.amaro.vitatrack.feature.analytics.components.AnalyticsDistributionCard
+import com.amaro.vitatrack.feature.analytics.components.AnalyticsHeroCard
 import com.amaro.vitatrack.feature.analytics.components.AnalyticsPeriodSelector
-import com.amaro.vitatrack.feature.analytics.components.AnalyticsSummaryCard
+import com.amaro.vitatrack.feature.analytics.components.AnalyticsStatsRow
+import com.amaro.vitatrack.ui.theme.VitaTextStyles
+import com.amaro.vitatrack.ui.theme.VitaTheme
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
 @Composable
@@ -29,59 +42,37 @@ fun AnalyticsScreen(
     modifier: Modifier = Modifier
 ) {
 
-    val summary =
-        uiState.currentSummary
+    val colors = VitaTheme.colors
+
+    val summary = uiState.currentSummary
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            VitaDimensions.screenPadding
+            start = VitaDimensions.screenPadding,
+            end = VitaDimensions.screenPadding,
+            top = VitaDimensions.spaceExtraLarge,
+            bottom = VitaDimensions.spaceHuge
         ),
-        verticalArrangement =
-            Arrangement.spacedBy(
-                VitaDimensions.spaceLarge
-            )
+        verticalArrangement = Arrangement.spacedBy(
+            VitaDimensions.spaceLarge
+        )
     ) {
 
         item(key = "analytics_header") {
 
-            Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceExtraSmall
-                    )
-            ) {
-
-                Text(
-                    text = "Análisis",
-                    style =
-                        MaterialTheme.typography.headlineLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = "Consulta un resumen de tus registros guardados.",
-                    style =
-                        MaterialTheme.typography.bodyLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            VitaScreenHeader(
+                title = "Análisis",
+                subtitle = "Consulta un resumen de tus registros guardados."
+            )
         }
 
         item(key = "analytics_period") {
 
             AnalyticsPeriodSelector(
-
-                selectedPeriod =
-                    uiState.selectedPeriod,
-
-                dateRange =
-                    uiState.dateRange,
-
-                onPeriodChange =
-                    onPeriodChange
+                selectedPeriod = uiState.selectedPeriod,
+                dateRange = uiState.dateRange,
+                onPeriodChange = onPeriodChange
             )
         }
 
@@ -91,7 +82,17 @@ fun AnalyticsScreen(
 
                 item(key = "analytics_loading") {
 
-                    AnalyticsLoadingState()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(VitaDimensions.spaceHuge),
+                        contentAlignment = Alignment.Center
+                    ) {
+
+                        CircularProgressIndicator(
+                            color = colors.blue
+                        )
+                    }
                 }
             }
 
@@ -99,30 +100,72 @@ fun AnalyticsScreen(
 
                 item(key = "analytics_error") {
 
-                    AnalyticsErrorState(
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(
+                            VitaDimensions.radiusExtraLarge
+                        ),
+                        color = colors.card,
+                        border = BorderStroke(
+                            VitaDimensions.hairline,
+                            colors.line
+                        )
+                    ) {
 
-                        message =
-                            uiState.loadError.orEmpty(),
+                        Column(
+                            modifier = Modifier.padding(
+                                VitaDimensions.spaceLarge
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(
+                                VitaDimensions.spaceMedium
+                            )
+                        ) {
 
-                        onRetry = onRetry
-                    )
+                            Text(
+                                text = "No se pudo cargar el análisis",
+                                style = VitaTextStyles.sectionTitle,
+                                color = colors.textPrimary
+                            )
+
+                            Text(
+                                text = uiState.loadError.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary
+                            )
+
+                            VitaOutlinedButton(
+                                text = "Reintentar",
+                                onClick = onRetry
+                            )
+                        }
+                    }
                 }
             }
 
-            summary != null &&
-                    summary.isEmpty -> {
+            summary != null && summary.isEmpty -> {
 
                 item(key = "analytics_empty") {
 
-                    AnalyticsEmptyState()
+                    VitaEmptyState(
+                        title = "Sin registros",
+                        message = "No hay información guardada para este período. Puedes consultar otro rango de fechas.",
+                        icon = VitaIcons.ChartColumn
+                    )
                 }
             }
 
             summary != null -> {
 
-                item(key = "analytics_summary") {
+                item(key = "analytics_hero") {
 
-                    AnalyticsSummaryCard(
+                    AnalyticsHeroCard(
+                        summary = summary
+                    )
+                }
+
+                item(key = "analytics_stats") {
+
+                    AnalyticsStatsRow(
                         summary = summary
                     )
                 }
@@ -139,119 +182,9 @@ fun AnalyticsScreen(
         item(key = "analytics_privacy") {
 
             Text(
-                text = "Este resumen se genera a partir de tus registros locales. No representa una evaluación de salud ni de rendimiento.",
-                style =
-                    MaterialTheme.typography.bodySmall,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun AnalyticsLoadingState() {
-
-    VitaCard {
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceMedium
-                )
-        ) {
-
-            CircularProgressIndicator()
-
-            Text(
-                text = "Cargando información...",
-                style =
-                    MaterialTheme.typography.bodyMedium
-            )
-
-            Text(
-                text = "Consultando los registros locales.",
-                style =
-                    MaterialTheme.typography.bodySmall,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun AnalyticsErrorState(
-    message: String,
-    onRetry: () -> Unit
-) {
-
-    VitaCard {
-
-        Column(
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceMedium
-                )
-        ) {
-
-            Text(
-                text = "No se pudo cargar el análisis",
-                style =
-                    MaterialTheme.typography.titleMedium,
-                color =
-                    MaterialTheme.colorScheme.error
-            )
-
-            Text(
-                text = message,
-                style =
-                    MaterialTheme.typography.bodyMedium
-            )
-
-            VitaOutlinedButton(
-                text = "Reintentar",
-                onClick = onRetry
-            )
-        }
-    }
-}
-
-@Composable
-private fun AnalyticsEmptyState() {
-
-    VitaCard {
-
-        Column(
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceSmall
-                )
-        ) {
-
-            Text(
-                text = "Sin registros",
-                style =
-                    MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = "No hay información guardada para este período.",
-                style =
-                    MaterialTheme.typography.bodyMedium,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = "Puedes consultar otro rango de fechas.",
-                style =
-                    MaterialTheme.typography.bodySmall,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                text = "No representa una evaluación de salud ni de rendimiento.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
             )
         }
     }
@@ -261,35 +194,31 @@ private fun AnalyticsEmptyState() {
     name = "Análisis - Modo claro",
     showBackground = true,
     widthDp = 390,
-    heightDp = 1000
+    heightDp = 900
 )
 @Composable
 private fun AnalyticsLightPreview() {
 
-    AnalyticsPreview(
-        darkTheme = false
-    )
+    AnalyticsPreview(darkTheme = false)
 }
 
 @Preview(
     name = "Análisis - Modo oscuro",
     showBackground = true,
     widthDp = 390,
-    heightDp = 1000
+    heightDp = 900
 )
 @Composable
 private fun AnalyticsDarkPreview() {
 
-    AnalyticsPreview(
-        darkTheme = true
-    )
+    AnalyticsPreview(darkTheme = true)
 }
 
 @Preview(
     name = "Análisis - Sin registros",
     showBackground = true,
     widthDp = 390,
-    heightDp = 650
+    heightDp = 700
 )
 @Composable
 private fun AnalyticsEmptyPreview() {
@@ -300,130 +229,38 @@ private fun AnalyticsEmptyPreview() {
     )
 }
 
-@Preview(
-    name = "Análisis - Error",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 650
-)
-@Composable
-private fun AnalyticsErrorPreview() {
-
-    AnalyticsPreview(
-        darkTheme = false,
-        error = true
-    )
-}
-
 @Composable
 private fun AnalyticsPreview(
     darkTheme: Boolean,
-    empty: Boolean = false,
-    error: Boolean = false
+    empty: Boolean = false
 ) {
 
-    val today =
-        CalendarDate(2026, 12, 11)
+    val today = CalendarDate(2026, 12, 13)
 
-    var selectedPeriod by remember {
+    val summary = AnalyticsSummary(
+        dateRange = AnalyticsPeriod.LAST_7_DAYS.dateRange(today),
+        activityCount = if (empty) 0 else 5,
+        sessionCount = if (empty) 0 else 2,
+        wellbeingCount = if (empty) 0 else 3
+    )
 
-        mutableStateOf(
-            AnalyticsPeriod.THIS_MONTH
-        )
-    }
+    val previewState = AnalyticsUiState(
+        today = today,
+        selectedPeriod = AnalyticsPeriod.LAST_7_DAYS,
+        summary = summary
+    )
 
-    var hasError by remember {
-
-        mutableStateOf(error)
-    }
-
-    val dateRange =
-        selectedPeriod.dateRange(today)
-
-    val summary = if (empty) {
-
-        AnalyticsSummary.empty(dateRange)
-
-    } else {
-
-        when (selectedPeriod) {
-
-            AnalyticsPeriod.LAST_7_DAYS ->
-
-                AnalyticsSummary(
-                    dateRange = dateRange,
-                    activityCount = 2,
-                    sessionCount = 1,
-                    wellbeingCount = 3
-                )
-
-            AnalyticsPeriod.LAST_30_DAYS ->
-
-                AnalyticsSummary(
-                    dateRange = dateRange,
-                    activityCount = 5,
-                    sessionCount = 3,
-                    wellbeingCount = 8
-                )
-
-            AnalyticsPeriod.THIS_MONTH ->
-
-                AnalyticsSummary(
-                    dateRange = dateRange,
-                    activityCount = 3,
-                    sessionCount = 2,
-                    wellbeingCount = 5
-                )
-        }
-    }
-
-    VitaTrackTheme(
-        darkTheme = darkTheme
-    ) {
+    VitaTrackTheme(darkTheme = darkTheme) {
 
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color =
-                MaterialTheme.colorScheme.background
+            color = MaterialTheme.colorScheme.background
         ) {
 
             AnalyticsScreen(
-
-                uiState = AnalyticsUiState(
-
-                    today = today,
-
-                    selectedPeriod =
-                        selectedPeriod,
-
-                    summary = if (hasError) {
-
-                        null
-
-                    } else {
-
-                        summary
-                    },
-
-                    loadError = if (hasError) {
-
-                        "Error de lectura simulado."
-
-                    } else {
-
-                        null
-                    }
-                ),
-
-                onPeriodChange = { period ->
-
-                    selectedPeriod = period
-                },
-
-                onRetry = {
-
-                    hasError = false
-                }
+                uiState = previewState,
+                onPeriodChange = {},
+                onRetry = {}
             )
         }
     }

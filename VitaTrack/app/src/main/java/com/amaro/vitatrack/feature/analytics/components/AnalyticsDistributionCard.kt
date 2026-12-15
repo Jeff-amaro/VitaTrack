@@ -1,10 +1,20 @@
 package com.amaro.vitatrack.feature.analytics.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,10 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
-import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.domain.model.AnalyticsSummary
 import com.amaro.vitatrack.domain.model.CalendarEntryType
 import com.amaro.vitatrack.feature.calendar.components.calendarEntryColor
+import com.amaro.vitatrack.ui.theme.VitaTextStyles
+import com.amaro.vitatrack.ui.theme.VitaTheme
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -25,29 +36,41 @@ fun AnalyticsDistributionCard(
     modifier: Modifier = Modifier
 ) {
 
-    VitaCard(modifier = modifier) {
+    val colors = VitaTheme.colors
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(
+            VitaDimensions.radiusExtraLarge
+        ),
+        color = colors.card,
+        border = BorderStroke(
+            VitaDimensions.hairline,
+            colors.line
+        )
+    ) {
 
         Column(
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceLarge
-                )
+            modifier = Modifier.padding(
+                VitaDimensions.spaceLarge
+            ),
+            verticalArrangement = Arrangement.spacedBy(
+                VitaDimensions.spaceMedium
+            )
         ) {
 
             Text(
-                text = "Distribución de registros",
-                style =
-                    MaterialTheme.typography.titleLarge
+                text = "DISTRIBUCIÓN",
+                style = VitaTextStyles.sectionTitle,
+                color = colors.textPrimary
             )
 
             if (summary.isEmpty) {
 
                 Text(
                     text = "No hay información para representar.",
-                    style =
-                        MaterialTheme.typography.bodyMedium,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
                 )
 
             } else {
@@ -59,21 +82,10 @@ fun AnalyticsDistributionCard(
                 CalendarEntryType.entries.forEach { type ->
 
                     DistributionLegendItem(
-
                         type = type,
-
-                        proportion =
-                            summary.proportionFor(type)
+                        proportion = summary.proportionFor(type)
                     )
                 }
-
-                Text(
-                    text = "Los porcentajes representan únicamente la distribución de los registros guardados.",
-                    style =
-                        MaterialTheme.typography.bodySmall,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
@@ -84,18 +96,18 @@ private fun DistributionBar(
     summary: AnalyticsSummary
 ) {
 
+    val colors = VitaTheme.colors
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(20.dp)
+            .height(12.dp)
             .clip(
                 RoundedCornerShape(
-                    VitaDimensions.radiusSmall
+                    VitaDimensions.radiusPill
                 )
             )
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant
-            )
+            .background(colors.line)
     ) {
 
         CalendarEntryType.entries.forEach { type ->
@@ -124,6 +136,8 @@ private fun DistributionLegendItem(
     proportion: Float
 ) {
 
+    val colors = VitaTheme.colors
+
     val formatter =
         NumberFormat.getPercentInstance(
             Locale.forLanguageTag("es-PE")
@@ -141,35 +155,25 @@ private fun DistributionLegendItem(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment =
-            Alignment.CenterVertically,
-        horizontalArrangement =
-            Arrangement.spacedBy(
-                VitaDimensions.spaceSmall
-            )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(
+            VitaDimensions.spaceSmall
+        )
     ) {
 
         Box(
             modifier = Modifier
-                .size(9.dp)
+                .size(8.dp)
                 .background(
-                    color =
-                        calendarEntryColor(type),
+                    color = calendarEntryColor(type),
                     shape = CircleShape
                 )
         )
 
         Text(
-            text = type.label,
-            modifier = Modifier.weight(1f),
-            style =
-                MaterialTheme.typography.bodyMedium
-        )
-
-        Text(
-            text = percentage,
-            style =
-                MaterialTheme.typography.labelLarge
+            text = "${type.label} · $percentage",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textPrimary
         )
     }
 }
