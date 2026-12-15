@@ -1,28 +1,54 @@
 package com.amaro.vitatrack.feature.wellbeing
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
+import com.amaro.vitatrack.core.designsystem.components.VitaBackHeader
 import com.amaro.vitatrack.core.designsystem.components.VitaButton
-import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
+import com.amaro.vitatrack.core.designsystem.components.VitaScreenHeader
+import com.amaro.vitatrack.core.designsystem.components.VitaSmallTextButton
 import com.amaro.vitatrack.core.designsystem.components.VitaTextField
+import com.amaro.vitatrack.core.format.formattedDateTime
 import com.amaro.vitatrack.domain.model.MoodType
 import com.amaro.vitatrack.domain.model.RestQuality
 import com.amaro.vitatrack.domain.validation.WellbeingValidator
+import com.amaro.vitatrack.feature.wellbeing.components.WellbeingMoodTile
 import com.amaro.vitatrack.feature.wellbeing.components.WellbeingOption
+import com.amaro.vitatrack.feature.wellbeing.components.wellbeingMoodIcon
+import com.amaro.vitatrack.ui.theme.VitaTextStyles
+import com.amaro.vitatrack.ui.theme.VitaTheme
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 fun WellbeingFormScreen(
@@ -36,11 +62,15 @@ fun WellbeingFormScreen(
     modifier: Modifier = Modifier
 ) {
 
+    val colors = VitaTheme.colors
+
     var showDiscardDialog by rememberSaveable {
+
         mutableStateOf(false)
     }
 
     var showClearDialog by rememberSaveable {
+
         mutableStateOf(false)
     }
 
@@ -59,6 +89,7 @@ fun WellbeingFormScreen(
     if (!LocalInspectionMode.current) {
 
         BackHandler(enabled = true) {
+
             requestCancel()
         }
     }
@@ -67,9 +98,11 @@ fun WellbeingFormScreen(
 
         AlertDialog(
             onDismissRequest = {
+
                 showDiscardDialog = false
             },
             title = {
+
                 Text(
                     if (uiState.isEditing) {
                         "¿Descartar cambios?"
@@ -79,6 +112,7 @@ fun WellbeingFormScreen(
                 )
             },
             text = {
+
                 Text(
                     "La información que todavía no guardaste se perderá."
                 )
@@ -87,10 +121,12 @@ fun WellbeingFormScreen(
 
                 TextButton(
                     onClick = {
+
                         showDiscardDialog = false
                         onCancel()
                     }
                 ) {
+
                     Text("Descartar")
                 }
             },
@@ -98,9 +134,11 @@ fun WellbeingFormScreen(
 
                 TextButton(
                     onClick = {
+
                         showDiscardDialog = false
                     }
                 ) {
+
                     Text("Seguir editando")
                 }
             }
@@ -111,12 +149,15 @@ fun WellbeingFormScreen(
 
         AlertDialog(
             onDismissRequest = {
+
                 showClearDialog = false
             },
             title = {
+
                 Text("¿Limpiar formulario?")
             },
             text = {
+
                 Text(
                     "Se quitarán las selecciones y observaciones del formulario. Los cambios no se guardarán hasta que lo confirmes."
                 )
@@ -125,10 +166,12 @@ fun WellbeingFormScreen(
 
                 TextButton(
                     onClick = {
+
                         showClearDialog = false
                         onClearForm()
                     }
                 ) {
+
                     Text("Limpiar")
                 }
             },
@@ -136,9 +179,11 @@ fun WellbeingFormScreen(
 
                 TextButton(
                     onClick = {
+
                         showClearDialog = false
                     }
                 ) {
+
                     Text("Cancelar")
                 }
             }
@@ -150,314 +195,294 @@ fun WellbeingFormScreen(
             .fillMaxSize()
             .imePadding(),
         contentPadding = PaddingValues(
-            VitaDimensions.screenPadding
+            start = VitaDimensions.screenPadding,
+            end = VitaDimensions.screenPadding,
+            top = VitaDimensions.spaceSmall,
+            bottom = VitaDimensions.spaceHuge
         ),
-        verticalArrangement =
-            Arrangement.spacedBy(
-                VitaDimensions.spaceLarge
-            )
+        verticalArrangement = Arrangement.spacedBy(
+            VitaDimensions.spaceExtraLarge
+        )
     ) {
 
-        item {
+        item(key = "header") {
 
             Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceSmall
-                    )
+                verticalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceSmall
+                )
             ) {
 
-                TextButton(
-                    enabled = !uiState.isBusy,
-                    onClick = requestCancel
-                ) {
-
-                    Text(
-                        if (uiState.isEditing) {
-                            "← Volver al historial"
-                        } else {
-                            "← Volver a bienestar"
-                        }
-                    )
-                }
-
-                Text(
+                VitaBackHeader(
                     text = if (uiState.isEditing) {
+                        "Volver al historial"
+                    } else {
+                        "Volver a bienestar"
+                    },
+                    onBack = requestCancel
+                )
+
+                VitaScreenHeader(
+                    title = if (uiState.isEditing) {
                         "Editar registro"
                     } else {
                         "Nuevo registro"
                     },
-                    style =
-                        MaterialTheme.typography.headlineLarge
-                )
-
-                Text(
-                    text = if (uiState.isEditing) {
+                    subtitle = if (uiState.isEditing) {
                         "Corrige la información que guardaste anteriormente."
                     } else {
                         "Un espacio para registrar cómo te sientes."
-                    },
-                    style =
-                        MaterialTheme.typography.bodyLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
 
                 if (uiState.isEditing) {
 
-                    val formattedDate =
-                        DateFormat.getDateTimeInstance(
-                            DateFormat.MEDIUM,
-                            DateFormat.SHORT
-                        ).format(
-                            Date(uiState.recordedAtMillis)
-                        )
-
                     Text(
-                        text = "Fecha original: $formattedDate",
-                        style =
-                            MaterialTheme.typography.bodySmall,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Fecha original: ${
+                            formattedDateTime(
+                                uiState.recordedAtMillis
+                            )
+                        }",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
                     )
                 }
             }
         }
 
-        item {
+        item(key = "mood") {
 
-            VitaCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceMedium
+                )
+            ) {
 
                 Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            VitaDimensions.spaceMedium
-                        )
+                    verticalArrangement = Arrangement.spacedBy(
+                        VitaDimensions.spaceExtraSmall
+                    )
                 ) {
 
                     Text(
                         text = "¿Cómo te sientes?",
-                        style =
-                            MaterialTheme.typography.titleLarge
+                        style = VitaTextStyles.sectionTitle,
+                        color = colors.textPrimary
                     )
 
                     Text(
                         text = "Selecciona un estado de ánimo si deseas registrarlo.",
-                        style =
-                            MaterialTheme.typography.bodyMedium,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
                     )
+                }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectableGroup(),
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceSmall
-                            )
-                    ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(
+                        VitaDimensions.spaceSmall
+                    )
+                ) {
 
-                        MoodType.entries
-                            .chunked(2)
-                            .forEach { moods ->
+                    MoodType.entries
+                        .chunked(3)
+                        .forEach { moods ->
 
-                                Row(
-                                    modifier =
-                                        Modifier.fillMaxWidth(),
-                                    horizontalArrangement =
-                                        Arrangement.spacedBy(
-                                            VitaDimensions.spaceSmall
-                                        )
-                                ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    VitaDimensions.spaceSmall
+                                )
+                            ) {
 
-                                    moods.forEach { mood ->
+                                moods.forEach { mood ->
 
-                                        WellbeingOption(
-                                            label = mood.label,
-                                            selected =
-                                                uiState.isMoodSelected(mood),
-                                            enabled =
-                                                uiState.formEnabled,
-                                            onClick = {
-                                                onMoodChange(mood)
-                                            },
-                                            modifier =
-                                                Modifier.weight(1f)
-                                        )
-                                    }
+                                    WellbeingMoodTile(
+                                        label = mood.label,
+                                        icon = wellbeingMoodIcon(mood),
+                                        selected = uiState.isMoodSelected(mood),
+                                        enabled = uiState.formEnabled,
+                                        onClick = {
+
+                                            onMoodChange(mood)
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                repeat(3 - moods.size) {
+
+                                    Spacer(
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
-                    }
-
-                    if (uiState.mood != null) {
-
-                        TextButton(
-                            enabled = uiState.formEnabled,
-                            onClick = {
-                                onMoodChange(null)
-                            }
-                        ) {
-                            Text("Quitar selección")
                         }
-                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
 
                     Text(
                         text = "Opcional",
-                        style =
-                            MaterialTheme.typography.labelSmall,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.weight(1f)
                     )
+
+                    if (uiState.mood != null) {
+
+                        VitaSmallTextButton(
+                            text = "Quitar selección",
+                            enabled = uiState.formEnabled,
+                            onClick = {
+
+                                onMoodChange(null)
+                            }
+                        )
+                    }
                 }
             }
         }
 
-        item {
+        item(key = "rest") {
 
-            VitaCard {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceMedium
+                )
+            ) {
 
                 Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            VitaDimensions.spaceMedium
-                        )
+                    verticalArrangement = Arrangement.spacedBy(
+                        VitaDimensions.spaceExtraSmall
+                    )
                 ) {
 
                     Text(
                         text = "¿Cómo fue tu descanso?",
-                        style =
-                            MaterialTheme.typography.titleLarge
+                        style = VitaTextStyles.sectionTitle,
+                        color = colors.textPrimary
                     )
 
                     Text(
                         text = "Registra cómo percibiste tu descanso.",
-                        style =
-                            MaterialTheme.typography.bodyMedium,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
                     )
+                }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectableGroup(),
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceSmall
-                            )
-                    ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(
+                        VitaDimensions.spaceSmall
+                    )
+                ) {
 
-                        RestQuality.entries.forEach { rest ->
+                    RestQuality.entries.forEach { rest ->
 
-                            WellbeingOption(
-                                label = rest.label,
-                                selected =
-                                    uiState.isRestSelected(rest),
-                                enabled =
-                                    uiState.formEnabled,
-                                onClick = {
-                                    onRestQualityChange(rest)
-                                },
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-
-                    if (uiState.restQuality != null) {
-
-                        TextButton(
+                        WellbeingOption(
+                            label = rest.label,
+                            selected = uiState.isRestSelected(rest),
                             enabled = uiState.formEnabled,
                             onClick = {
-                                onRestQualityChange(null)
-                            }
-                        ) {
-                            Text("Quitar selección")
-                        }
+
+                                onRestQualityChange(rest)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
 
                     Text(
                         text = "Opcional",
-                        style =
-                            MaterialTheme.typography.labelSmall,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.weight(1f)
                     )
+
+                    if (uiState.restQuality != null) {
+
+                        VitaSmallTextButton(
+                            text = "Quitar selección",
+                            enabled = uiState.formEnabled,
+                            onClick = {
+
+                                onRestQualityChange(null)
+                            }
+                        )
+                    }
                 }
             }
         }
 
-        item {
+        item(key = "notes") {
 
-            VitaCard {
-
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            VitaDimensions.spaceMedium
-                        )
-                ) {
-
-                    Text(
-                        text = "Observaciones personales",
-                        style =
-                            MaterialTheme.typography.titleLarge
-                    )
-
-                    Text(
-                        text = "Puedes escribir lo que quieras recordar de este momento.",
-                        style =
-                            MaterialTheme.typography.bodyMedium,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    VitaTextField(
-                        value = uiState.notes,
-                        onValueChange = onNotesChange,
-                        label = "Observaciones opcionales",
-                        placeholder =
-                            "Escribe lo que quieras recordar...",
-                        singleLine = false,
-                        enabled = uiState.formEnabled,
-                        isError = uiState.notesError != null,
-                        supportingText =
-                            uiState.notesError
-                                ?: "${uiState.notesCharacterCount}/${WellbeingValidator.MAX_NOTES_LENGTH} caracteres"
-                    )
-                }
-            }
+            VitaTextField(
+                value = uiState.notes,
+                onValueChange = onNotesChange,
+                label = "Observaciones personales",
+                placeholder = "Escribe lo que quieras recordar...",
+                singleLine = false,
+                enabled = uiState.formEnabled,
+                isError = uiState.notesError != null,
+                supportingText = uiState.notesError
+                    ?: "${uiState.notesCharacterCount}/${WellbeingValidator.MAX_NOTES_LENGTH} caracteres"
+            )
         }
 
         uiState.saveError?.let { error ->
 
-            item {
+            item(key = "save_error") {
 
-                VitaCard {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(
+                        VitaDimensions.radiusLarge
+                    ),
+                    color = colors.card,
+                    border = BorderStroke(
+                        VitaDimensions.hairline,
+                        colors.error
+                    )
+                ) {
 
                     Column(
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceSmall
-                            )
+                        modifier = Modifier.padding(
+                            VitaDimensions.spaceLarge
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(
+                            VitaDimensions.spaceExtraSmall
+                        )
                     ) {
 
                         Text(
                             text = "No se pudo guardar",
-                            style =
-                                MaterialTheme.typography.titleMedium,
-                            color =
-                                MaterialTheme.colorScheme.error
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.error
                         )
 
-                        Text(text = error)
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textPrimary
+                        )
 
                         Text(
                             text = "La información sigue disponible en el formulario.",
-                            style =
-                                MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -466,78 +491,75 @@ fun WellbeingFormScreen(
 
         if (uiState.isSaving) {
 
-            item {
+            item(key = "saving") {
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement =
-                        Arrangement.Center
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircularProgressIndicator()
+
+                    CircularProgressIndicator(
+                        color = colors.blue
+                    )
                 }
             }
         }
 
-        item {
+        item(key = "actions") {
 
             Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceMedium
-                    )
+                verticalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceMedium
+                )
             ) {
 
-                Text(
-                    text = "Tu información se almacena localmente en este dispositivo.",
-                    style =
-                        MaterialTheme.typography.bodySmall,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (uiState.contentError != null) {
+                if (uiState.contentError != null && !uiState.hasContent) {
 
                     Text(
                         text = "Agrega al menos un dato para guardar el registro.",
-                        style =
-                            MaterialTheme.typography.bodySmall,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
                     )
                 }
 
                 VitaButton(
                     text = when {
-                        uiState.isSaving ->
-                            "Guardando..."
 
-                        uiState.isEditing ->
-                            "Guardar cambios"
+                        uiState.isSaving -> "Guardando..."
 
-                        else ->
-                            "Guardar registro"
+                        uiState.isEditing -> "Guardar cambios"
+
+                        else -> "Guardar registro"
                     },
                     enabled = uiState.canSave,
-                    onClick = onSave
+                    onClick = onSave,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 VitaOutlinedButton(
                     text = "Limpiar formulario",
-                    enabled =
-                        uiState.formEnabled &&
-                                uiState.hasContent,
+                    enabled = uiState.formEnabled && uiState.hasContent,
                     onClick = {
+
                         showClearDialog = true
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
+                VitaSmallTextButton(
+                    text = "Cancelar",
                     enabled = !uiState.isBusy,
-                    onClick = requestCancel
-                ) {
-                    Text("Cancelar")
-                }
+                    onClick = requestCancel,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.textSecondary
+                )
+
+                Text(
+                    text = "Tu información se almacena localmente en este dispositivo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
             }
         }
     }
@@ -572,23 +594,27 @@ private fun WellbeingFormPreview(
     darkTheme: Boolean
 ) {
 
+    val previewState = remember {
+
+        WellbeingUiState(
+            mood = MoodType.CALM,
+            restQuality = RestQuality.RESTED,
+            notes = "Observación de ejemplo.",
+            recordedAtMillis = 1000L,
+            isLoading = false,
+            isFormOpen = true
+        )
+    }
+
     VitaTrackTheme(darkTheme = darkTheme) {
 
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color =
-                MaterialTheme.colorScheme.background
+            color = MaterialTheme.colorScheme.background
         ) {
 
             WellbeingFormScreen(
-                uiState = WellbeingUiState(
-                    mood = MoodType.CALM,
-                    restQuality = RestQuality.RESTED,
-                    notes = "Observación de ejemplo.",
-                    recordedAtMillis = 1000L,
-                    isLoading = false,
-                    isFormOpen = true
-                ),
+                uiState = previewState,
                 onMoodChange = {},
                 onRestQualityChange = {},
                 onNotesChange = {},

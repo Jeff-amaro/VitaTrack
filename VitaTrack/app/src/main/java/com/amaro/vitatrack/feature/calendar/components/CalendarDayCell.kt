@@ -2,7 +2,15 @@ package com.amaro.vitatrack.feature.calendar.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,44 +21,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.domain.model.CalendarDate
 import com.amaro.vitatrack.domain.model.CalendarEntryType
+import com.amaro.vitatrack.ui.theme.VitaTheme
 
 @Composable
 fun calendarEntryColor(
     type: CalendarEntryType
 ): Color {
 
-    val colorScheme =
-        MaterialTheme.colorScheme
-
-    val isDark =
-        colorScheme.surface.luminance() < 0.5f
+    val colors = VitaTheme.colors
 
     return when (type) {
 
-        CalendarEntryType.ACTIVITY ->
-            colorScheme.primary
+        CalendarEntryType.ACTIVITY -> colors.blue
 
-        CalendarEntryType.SESSION ->
-            colorScheme.secondary
+        CalendarEntryType.SESSION -> colors.grana
 
-        CalendarEntryType.WELLBEING ->
-            if (isDark) {
-
-                Color(0xFF90C8FF)
-
-            } else {
-
-                Color(0xFF357ABD)
-            }
+        CalendarEntryType.WELLBEING -> colors.goldInk
     }
 }
 
@@ -68,15 +63,14 @@ fun CalendarDayCell(
 
         Spacer(
             modifier = modifier.heightIn(
-                min = 48.dp
+                min = 44.dp
             )
         )
 
         return
     }
 
-    val colorScheme =
-        MaterialTheme.colorScheme
+    val colors = VitaTheme.colors
 
     val orderedTypes =
         CalendarEntryType.entries.filter {
@@ -108,14 +102,14 @@ fun CalendarDayCell(
 
     Surface(
         modifier = modifier.heightIn(
-            min = 48.dp
+            min = 44.dp
         ),
         shape = RoundedCornerShape(
-            VitaDimensions.radiusSmall
+            VitaDimensions.radiusMedium
         ),
         color = if (selected) {
 
-            colorScheme.primaryContainer
+            colors.blue
 
         } else {
 
@@ -123,17 +117,17 @@ fun CalendarDayCell(
         },
         contentColor = if (selected) {
 
-            colorScheme.onPrimaryContainer
+            colors.onBlue
 
         } else {
 
-            colorScheme.onSurface
+            colors.textPrimary
         },
-        border = if (isToday) {
+        border = if (isToday && !selected) {
 
             BorderStroke(
-                width = 1.dp,
-                color = colorScheme.primary
+                width = VitaDimensions.hairline,
+                color = colors.blue
             )
 
         } else {
@@ -145,7 +139,7 @@ fun CalendarDayCell(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = 44.dp)
                 .selectable(
                     selected = selected,
                     role = Role.Button,
@@ -155,38 +149,30 @@ fun CalendarDayCell(
                     contentDescription = description
                 }
                 .padding(vertical = 6.dp),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
 
             Text(
                 text = date.day.toString(),
-                style =
-                    MaterialTheme.typography.bodyMedium,
-                fontWeight = if (
-                    selected || isToday
-                ) {
-
-                    FontWeight.SemiBold
-
-                } else {
-
-                    FontWeight.Normal
-                }
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 13.sp,
+                    fontWeight = if (selected || isToday) {
+                        FontWeight.Bold
+                    } else {
+                        FontWeight.SemiBold
+                    }
+                )
             )
 
             Spacer(
-                modifier = Modifier.height(4.dp)
+                modifier = Modifier.size(4.dp)
             )
 
             Row(
-                modifier = Modifier.height(6.dp),
-                horizontalArrangement =
-                    Arrangement.spacedBy(2.dp),
-                verticalAlignment =
-                    Alignment.CenterVertically
+                modifier = Modifier.heightIn(min = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 orderedTypes.forEach { type ->
@@ -195,8 +181,11 @@ fun CalendarDayCell(
                         modifier = Modifier
                             .size(5.dp)
                             .background(
-                                color =
-                                    calendarEntryColor(type),
+                                color = if (selected) {
+                                    colors.onBlue
+                                } else {
+                                    calendarEntryColor(type)
+                                },
                                 shape = CircleShape
                             )
                     )

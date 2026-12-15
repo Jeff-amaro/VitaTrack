@@ -3,13 +3,13 @@ package com.amaro.vitatrack.core.designsystem.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,13 +34,15 @@ fun VitaChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val colors = VitaTheme.colors
 
     Surface(
         selected = selected,
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.heightIn(min = 36.dp),
         shape = RoundedCornerShape(VitaDimensions.radiusChip),
         color = if (selected) colors.blue else colors.card,
@@ -99,7 +101,8 @@ fun VitaSegmentedTabs(
     tabs: List<String>,
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val colors = VitaTheme.colors
     val shape = RoundedCornerShape(VitaDimensions.radiusLarge)
@@ -115,25 +118,27 @@ fun VitaSegmentedTabs(
     ) {
         tabs.forEachIndexed { index, tab ->
             val selected = index == selectedIndex
+            val contentAlpha = if (enabled) 1f else 0.5f
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(
-                        if (selected) colors.blue else Color.Transparent
+                        if (selected) colors.blue.copy(alpha = if (enabled) 1f else 0.5f) else Color.Transparent
                     )
-                    .clickable(
+                    .selectable(
+                        selected = selected,
+                        enabled = enabled,
                         role = Role.Tab,
                         onClick = { onSelected(index) }
-                    )
-                    .semantics { this.selected = selected },
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = tab,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) colors.onBlue else colors.textPrimary,
+                    color = if (selected) colors.onBlue.copy(alpha = contentAlpha) else colors.textPrimary.copy(alpha = contentAlpha),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

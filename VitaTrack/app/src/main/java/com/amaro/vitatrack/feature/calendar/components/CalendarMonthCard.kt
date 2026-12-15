@@ -1,26 +1,40 @@
 package com.amaro.vitatrack.feature.calendar.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
-import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
+import com.amaro.vitatrack.core.designsystem.icons.VitaIcon
+import com.amaro.vitatrack.core.designsystem.icons.VitaIcons
 import com.amaro.vitatrack.domain.model.CalendarDate
 import com.amaro.vitatrack.domain.model.CalendarEntryType
 import com.amaro.vitatrack.domain.model.CalendarMonth
 import com.amaro.vitatrack.feature.calendar.CalendarUiState
+import com.amaro.vitatrack.ui.theme.VitaTextStyles
+import com.amaro.vitatrack.ui.theme.VitaTheme
 import java.text.DateFormatSymbols
 import java.util.Locale
 
@@ -71,62 +85,81 @@ fun CalendarMonthCard(
     modifier: Modifier = Modifier
 ) {
 
-    VitaCard(modifier = modifier) {
+    val colors = VitaTheme.colors
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(
+            VitaDimensions.radiusExtraLarge
+        ),
+        color = colors.card,
+        border = BorderStroke(
+            VitaDimensions.hairline,
+            colors.line
+        )
+    ) {
 
         Column(
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceMedium
-                )
+            modifier = Modifier.padding(
+                VitaDimensions.spaceLarge
+            ),
+            verticalArrangement = Arrangement.spacedBy(
+                VitaDimensions.spaceMedium
+            )
         ) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment =
-                    Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 IconButton(
-                    enabled =
-                        uiState.canGoPrevious,
+                    enabled = uiState.canGoPrevious,
                     onClick = onPreviousMonth,
                     modifier = Modifier.semantics {
-                        contentDescription =
-                            "Mes anterior"
+                        contentDescription = "Mes anterior"
                     }
                 ) {
 
-                    Text(
-                        text = "‹",
-                        style =
-                            MaterialTheme.typography.headlineMedium
+                    VitaIcon(
+                        imageVector = VitaIcons.ChevronLeft,
+                        contentDescription = null,
+                        tint = if (uiState.canGoPrevious) {
+                            colors.blue
+                        } else {
+                            colors.textSecondary.copy(alpha = 0.38f)
+                        },
+                        size = VitaDimensions.iconMedium
                     )
                 }
 
                 Text(
                     text = formatCalendarMonth(
                         uiState.visibleMonth
-                    ),
+                    ).uppercase(),
                     modifier = Modifier.weight(1f),
-                    style =
-                        MaterialTheme.typography.titleMedium,
+                    style = VitaTextStyles.sectionTitle,
+                    color = colors.textPrimary,
                     textAlign = TextAlign.Center
                 )
 
                 IconButton(
-                    enabled =
-                        uiState.canGoNext,
+                    enabled = uiState.canGoNext,
                     onClick = onNextMonth,
                     modifier = Modifier.semantics {
-                        contentDescription =
-                            "Mes siguiente"
+                        contentDescription = "Mes siguiente"
                     }
                 ) {
 
-                    Text(
-                        text = "›",
-                        style =
-                            MaterialTheme.typography.headlineMedium
+                    VitaIcon(
+                        imageVector = VitaIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = if (uiState.canGoNext) {
+                            colors.blue
+                        } else {
+                            colors.textSecondary.copy(alpha = 0.38f)
+                        },
+                        size = VitaDimensions.iconMedium
                     )
                 }
             }
@@ -134,8 +167,9 @@ fun CalendarMonthCard(
             CalendarWeekHeader()
 
             Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(
+                    2.dp
+                )
             ) {
 
                 uiState.monthGrid
@@ -143,10 +177,10 @@ fun CalendarMonthCard(
                     .forEach { week ->
 
                         Row(
-                            modifier =
-                                Modifier.fillMaxWidth(),
-                            horizontalArrangement =
-                                Arrangement.spacedBy(2.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                2.dp
+                            )
                         ) {
 
                             week.forEach { date ->
@@ -157,9 +191,7 @@ fun CalendarMonthCard(
                                             uiState.isSelected(date),
                                     isToday = date != null &&
                                             uiState.isToday(date),
-                                    entryTypes = if (
-                                        date != null
-                                    ) {
+                                    entryTypes = if (date != null) {
 
                                         uiState.typesForDate(date)
 
@@ -173,8 +205,7 @@ fun CalendarMonthCard(
                                             onDateSelected(it)
                                         }
                                     },
-                                    modifier =
-                                        Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
@@ -182,8 +213,7 @@ fun CalendarMonthCard(
             }
 
             HorizontalDivider(
-                color =
-                    MaterialTheme.colorScheme.outlineVariant
+                color = colors.line
             )
 
             CalendarLegend()
@@ -191,7 +221,8 @@ fun CalendarMonthCard(
             VitaOutlinedButton(
                 text = "Ir a hoy",
                 enabled = !uiState.isTodaySelected,
-                onClick = onGoToToday
+                onClick = onGoToToday,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -201,19 +232,22 @@ fun CalendarMonthCard(
 private fun CalendarWeekHeader() {
 
     val weekdays = listOf(
-        "Lun",
-        "Mar",
-        "Mié",
-        "Jue",
-        "Vie",
-        "Sáb",
-        "Dom"
+        "L",
+        "M",
+        "M",
+        "J",
+        "V",
+        "S",
+        "D"
     )
+
+    val colors = VitaTheme.colors
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(
+            2.dp
+        )
     ) {
 
         weekdays.forEach { day ->
@@ -222,10 +256,11 @@ private fun CalendarWeekHeader() {
                 text = day,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
-                style =
-                    MaterialTheme.typography.labelSmall,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textSecondary
             )
         }
     }
@@ -234,50 +269,40 @@ private fun CalendarWeekHeader() {
 @Composable
 private fun CalendarLegend() {
 
-    Column(
-        verticalArrangement =
-            Arrangement.spacedBy(
-                VitaDimensions.spaceSmall
-            )
+    val colors = VitaTheme.colors
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(
+            VitaDimensions.spaceMedium
+        ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
 
         CalendarEntryType.entries.forEach { type ->
 
             Row(
-                verticalAlignment =
-                    Alignment.CenterVertically,
-                horizontalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceSmall
-                    )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceExtraSmall
+                )
             ) {
 
                 Box(
                     modifier = Modifier
-                        .size(8.dp)
+                        .size(6.dp)
                         .background(
-                            color =
-                                calendarEntryColor(type),
+                            color = calendarEntryColor(type),
                             shape = CircleShape
                         )
                 )
 
                 Text(
                     text = type.label,
-                    style =
-                        MaterialTheme.typography.bodySmall,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary
                 )
             }
         }
-
-        Text(
-            text = "Los puntos indican los tipos de registros guardados.",
-            style =
-                MaterialTheme.typography.labelSmall,
-            color =
-                MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }

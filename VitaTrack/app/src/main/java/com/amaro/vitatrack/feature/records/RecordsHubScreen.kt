@@ -1,24 +1,34 @@
 package com.amaro.vitatrack.feature.records
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
+import com.amaro.vitatrack.core.designsystem.components.VitaScreenHeader
+import com.amaro.vitatrack.core.designsystem.components.VitaSegmentedTabs
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.repository.WellbeingRepositoryImpl
 import com.amaro.vitatrack.feature.calendar.CalendarRoute
 import com.amaro.vitatrack.feature.wellbeing.WellbeingScreen
 import com.amaro.vitatrack.feature.wellbeing.WellbeingViewModel
+
+private val hubTabs = listOf("Actividades", "Bienestar", "Calendario")
 
 @Composable
 fun RecordsHubScreen(
@@ -61,6 +71,11 @@ fun RecordsHubScreen(
         mutableStateOf("activities")
     }
 
+    var recordsFormOpen by rememberSaveable {
+
+        mutableStateOf(false)
+    }
+
     val stateHolder =
         rememberSaveableStateHolder()
 
@@ -85,6 +100,35 @@ fun RecordsHubScreen(
                 recordsState.activityToDelete == null &&
                 !wellbeingRequiresAttention
 
+    val showHubHeader = when (activeSection) {
+
+        "activities" -> !recordsFormOpen
+
+        "wellbeing" -> !wellbeingState.isFormOpen &&
+                !wellbeingState.isHistoryOpen
+
+        else -> true
+    }
+
+    val headerTitle = when (activeSection) {
+
+        "activities" -> "Mis registros"
+
+        "wellbeing" -> "Bienestar"
+
+        else -> "Calendario"
+    }
+
+    val headerSubtitle = when (activeSection) {
+
+        "activities" -> "Tu historial en un solo lugar"
+
+        "wellbeing" ->
+            "Tú decides cuándo registrar y qué información guardar."
+
+        else -> "Consulta tus registros por fecha."
+    }
+
     BackHandler(
         enabled = activeSection == "calendar"
     ) {
@@ -99,76 +143,81 @@ fun RecordsHubScreen(
         modifier = modifier.fillMaxSize()
     ) {
 
-        if (!wellbeingState.isFormOpen) {
+        if (showHubHeader) {
 
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(
-                        rememberScrollState()
-                    )
                     .padding(
                         horizontal =
-                            VitaDimensions.screenPadding,
-                        vertical =
-                            VitaDimensions.spaceSmall
+                            VitaDimensions.screenPadding
+                    )
+                    .padding(
+                        top = VitaDimensions.spaceLarge
                     ),
-                horizontalArrangement =
+                verticalArrangement =
                     Arrangement.spacedBy(
                         VitaDimensions.spaceMedium
                     )
             ) {
 
-                FilterChip(
-                    selected =
-                        activeSection == "activities",
-                    enabled = navigationEnabled,
-                    onClick = {
-
-                        wellbeingViewModel.closeHistory()
-
-                        selectedSection =
-                            "activities"
-                    },
-                    label = {
-
-                        Text("Actividades")
-                    }
+                VitaScreenHeader(
+                    title = headerTitle,
+                    subtitle = headerSubtitle
                 )
 
-                FilterChip(
-                    selected =
-                        activeSection == "wellbeing",
-                    enabled = navigationEnabled,
-                    onClick = {
+                VitaSegmentedTabs(
+                    tabs = hubTabs,
+                    selectedIndex = when (activeSection) {
 
-                        selectedSection =
-                            "wellbeing"
+                        "wellbeing" -> 1
+
+                        "calendar" -> 2
+
+                        else -> 0
                     },
-                    label = {
-
-                        Text("Bienestar")
-                    }
-                )
-
-                FilterChip(
-                    selected =
-                        activeSection == "calendar",
                     enabled = navigationEnabled,
-                    onClick = {
+                    onSelected = { index ->
 
-                        wellbeingViewModel.closeHistory()
+                        if (navigationEnabled) {
 
-                        selectedSection =
-                            "calendar"
-                    },
-                    label = {
+                            when (index) {
 
-                        Text("Calendario")
+                                0 -> {
+
+                                    wellbeingViewModel
+                                        .closeHistory()
+
+                                    selectedSection =
+                                        "activities"
+                                }
+
+                                1 -> {
+
+                                    selectedSection =
+                                        "wellbeing"
+                                }
+
+                                2 -> {
+
+                                    wellbeingViewModel
+                                        .closeHistory()
+
+                                    selectedSection =
+                                        "calendar"
+                                }
+                            }
+                        }
                     }
                 )
             }
         }
+
+        Spacer(
+            modifier = Modifier.height(
+                VitaDimensions.spaceSmall
+            )
+        )
 
         when (activeSection) {
 
@@ -254,6 +303,11 @@ fun RecordsHubScreen(
 
                         onRetry =
                             recordsViewModel::retryLoading,
+
+                        onFormVisibilityChange = { open ->
+
+                            recordsFormOpen = open
+                        },
 
                         modifier =
                             Modifier.weight(1f)

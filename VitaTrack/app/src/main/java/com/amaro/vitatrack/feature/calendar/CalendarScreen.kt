@@ -27,6 +27,8 @@ import com.amaro.vitatrack.feature.calendar.components.CalendarEntryCard
 import com.amaro.vitatrack.feature.calendar.components.CalendarFilters
 import com.amaro.vitatrack.feature.calendar.components.CalendarMonthCard
 import com.amaro.vitatrack.feature.calendar.components.formatCalendarDate
+import com.amaro.vitatrack.ui.theme.VitaTextStyles
+import com.amaro.vitatrack.ui.theme.VitaTheme
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
 @Composable
@@ -46,40 +48,16 @@ fun CalendarScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            VitaDimensions.screenPadding
+            start = VitaDimensions.screenPadding,
+            end = VitaDimensions.screenPadding,
+            top = VitaDimensions.spaceExtraSmall,
+            bottom = VitaDimensions.spaceHuge
         ),
         verticalArrangement =
             Arrangement.spacedBy(
                 VitaDimensions.spaceLarge
             )
     ) {
-
-        item(key = "calendar_header") {
-
-            Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceExtraSmall
-                    )
-            ) {
-
-                Text(
-                    text = "Calendario",
-                    style =
-                        MaterialTheme.typography.headlineLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = "Consulta tus registros por fecha.",
-                    style =
-                        MaterialTheme.typography.bodyLarge,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
 
         item(key = "calendar_month") {
 
@@ -98,29 +76,13 @@ fun CalendarScreen(
 
         item(key = "selected_date") {
 
-            Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceSmall
-                    )
-            ) {
-
-                Text(
-                    text = formatCalendarDate(
-                        uiState.selectedDate
-                    ),
-                    style =
-                        MaterialTheme.typography.titleLarge
-                )
-
-                Text(
-                    text = "Registros de la fecha",
-                    style =
-                        MaterialTheme.typography.bodyMedium,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = formatCalendarDate(
+                    uiState.selectedDate
+                ).uppercase(),
+                style = VitaTextStyles.sectionTitle,
+                color = VitaTheme.colors.textPrimary
+            )
         }
 
         item(key = "calendar_filters") {
