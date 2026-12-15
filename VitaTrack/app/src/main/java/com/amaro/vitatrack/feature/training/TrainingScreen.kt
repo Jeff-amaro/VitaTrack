@@ -383,45 +383,48 @@ fun TrainingScreen(
                 modifier = modifier.fillMaxSize()
             ) {
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(
-                            sectionScrollState
-                        )
-                        .padding(
-                            horizontal =
-                                VitaDimensions.screenPadding,
-                            vertical =
+                if (selectedSection != "library") {
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(
+                                sectionScrollState
+                            )
+                            .padding(
+                                horizontal =
+                                    VitaDimensions.screenPadding,
+                                vertical =
+                                    VitaDimensions.spaceSmall
+                            ),
+
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
                                 VitaDimensions.spaceSmall
-                        ),
+                            )
+                    ) {
 
-                    horizontalArrangement =
-                        Arrangement.spacedBy(
-                            VitaDimensions.spaceSmall
-                        )
-                ) {
+                        sections.forEach { section ->
 
-                    sections.forEach { section ->
+                            FilterChip(
+                                selected =
+                                    selectedSection ==
+                                            section.first,
 
-                        FilterChip(
-                            selected =
-                                selectedSection ==
-                                        section.first,
+                                enabled =
+                                    navigationEnabled,
 
-                            enabled =
-                                navigationEnabled,
+                                onClick = {
+                                    selectedExerciseId = null
+                                    selectedSection =
+                                        section.first
+                                },
 
-                            onClick = {
-                                selectedExerciseId = null
-                                selectedSection =
-                                    section.first
-                            },
-
-                            label = {
-                                Text(section.second)
-                            }
-                        )
+                                label = {
+                                    Text(section.second)
+                                }
+                            )
+                        }
                     }
                 }
 
@@ -623,6 +626,14 @@ fun TrainingScreen(
 
                             listState =
                                 libraryListState,
+
+                            selectedSection =
+                                selectedSection,
+
+                            onOpenSection = { section ->
+                                selectedExerciseId = null
+                                selectedSection = section
+                            },
 
                             modifier =
                                 Modifier.weight(1f)
