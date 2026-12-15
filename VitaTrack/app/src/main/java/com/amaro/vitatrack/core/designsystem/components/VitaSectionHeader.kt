@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.amaro.vitatrack.core.designsystem.VitaDimensions
+import com.amaro.vitatrack.ui.theme.VitaTheme
 
 @Composable
 fun VitaSectionHeader(
@@ -25,59 +26,41 @@ fun VitaSectionHeader(
     actionText: String? = null,
     onActionClick: (() -> Unit)? = null
 ) {
-
-    val fontScale =
-        LocalDensity.current.fontScale
-
-    val hasAction =
-        actionText != null && onActionClick != null
+    val fontScale = LocalDensity.current.fontScale
+    val hasAction = actionText != null && onActionClick != null
 
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth()
     ) {
-
         val useVerticalLayout =
             maxWidth < 280.dp || fontScale >= 1.3f
 
         if (hasAction && useVerticalLayout) {
-
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceExtraSmall
-                    )
-            ) {
-
-                SectionTitle(
-                    title = title
+                verticalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceExtraSmall
                 )
-
+            ) {
+                SectionTitle(title = title)
                 SectionAction(
                     text = requireNotNull(actionText),
                     onClick = requireNotNull(onActionClick)
                 )
             }
-
         } else {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceSmall
-                    ),
-                verticalAlignment =
-                    Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(
+                    VitaDimensions.spaceSmall
+                ),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
                 SectionTitle(
                     title = title,
                     modifier = Modifier.weight(1f)
                 )
-
                 if (hasAction) {
-
                     SectionAction(
                         text = requireNotNull(actionText),
                         onClick = requireNotNull(onActionClick)
@@ -93,14 +76,11 @@ private fun SectionTitle(
     title: String,
     modifier: Modifier = Modifier
 ) {
-
     Text(
-        text = title,
-        modifier = modifier.semantics {
-            heading()
-        },
+        text = title.uppercase(),
+        modifier = modifier.semantics { heading() },
         style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface
+        color = VitaTheme.colors.textPrimary
     )
 }
 
@@ -109,17 +89,14 @@ private fun SectionAction(
     text: String,
     onClick: () -> Unit
 ) {
-
     TextButton(
         onClick = onClick,
-        modifier = Modifier.heightIn(
-            min = 48.dp
-        )
+        modifier = Modifier.heightIn(min = 40.dp)
     ) {
-
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelMedium,
+            color = VitaTheme.colors.blue
         )
     }
 }

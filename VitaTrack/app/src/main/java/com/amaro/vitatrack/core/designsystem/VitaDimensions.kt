@@ -15,6 +15,7 @@ object VitaDimensions {
     val radiusMedium = 12.dp
     val radiusLarge = 16.dp
     val radiusExtraLarge = 20.dp
+    val radiusChip = 12.dp
     val radiusPill = 999.dp
 
     val buttonHeight = 52.dp
