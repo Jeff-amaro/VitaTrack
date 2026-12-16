@@ -5,18 +5,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import com.amaro.vitatrack.core.designsystem.VitaDimensions
+import androidx.compose.ui.unit.dp
 import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.domain.model.Exercise
+import com.amaro.vitatrack.ui.theme.VitaTheme
 
 @Composable
 fun ExerciseCard(
@@ -27,122 +26,68 @@ fun ExerciseCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = VitaTheme.colors
 
     VitaCard(
-        modifier = modifier
+        modifier = modifier,
+        contentPadding = 12.dp
     ) {
-
-        Column(
-            verticalArrangement =
-                Arrangement.spacedBy(
-                    VitaDimensions.spaceMedium
-                )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement =
+                Arrangement.spacedBy(12.dp),
+            verticalAlignment =
+                Alignment.CenterVertically
         ) {
-
-            Column(
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .clickable(
                         onClickLabel =
                             "Ver detalles de ${exercise.name}",
                         role = Role.Button,
                         onClick = onClick
                     ),
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        VitaDimensions.spaceMedium
-                    )
-            ) {
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(
-                            VitaDimensions.spaceMedium
-                        ),
-                    verticalAlignment =
-                        Alignment.CenterVertically
-                ) {
-
-                    ExerciseCategoryIcon(
-                        category = exercise.category
-                    )
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                VitaDimensions.spaceExtraSmall
-                            )
-                    ) {
-
-                        Text(
-                            text = exercise.category.label,
-                            style =
-                                MaterialTheme.typography.labelMedium,
-                            color =
-                                MaterialTheme.colorScheme.primary
-                        )
-
-                        Text(
-                            text = exercise.name,
-                            style =
-                                MaterialTheme.typography.titleMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Text(
-                            text = exercise.equipmentLabel,
-                            style =
-                                MaterialTheme.typography.bodySmall,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Text(
-                    text = exercise.description,
-                    style =
-                        MaterialTheme.typography.bodyMedium,
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            HorizontalDivider(
-                color =
-                    MaterialTheme.colorScheme.outlineVariant
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement =
-                    Arrangement.SpaceBetween,
+                    Arrangement.spacedBy(12.dp),
                 verticalAlignment =
                     Alignment.CenterVertically
             ) {
+                ExerciseThumbnail(
+                    exercise = exercise
+                )
 
-                TextButton(
-                    onClick = onClick
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement =
+                        Arrangement.spacedBy(4.dp)
                 ) {
+                    Text(
+                        text = exercise.name,
+                        style =
+                            MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     Text(
-                        text = "Ver detalles",
+                        text = "${exercise.category.label} · " +
+                                exercise.equipmentLabel,
                         style =
-                            MaterialTheme.typography.labelLarge
+                            MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-
-                ExerciseFavoriteButton(
-                    isFavorite = isFavorite,
-                    enabled = favoriteEnabled,
-                    onClick = onFavoriteClick
-                )
             }
+
+            ExerciseFavoriteButton(
+                isFavorite = isFavorite,
+                enabled = favoriteEnabled,
+                onClick = onFavoriteClick
+            )
         }
     }
 }
