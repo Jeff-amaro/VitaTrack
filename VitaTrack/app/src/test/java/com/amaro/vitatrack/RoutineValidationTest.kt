@@ -7,6 +7,7 @@ import com.amaro.vitatrack.data.local.relation.RoutineWithExercises
 import com.amaro.vitatrack.data.mapper.toDomain
 import com.amaro.vitatrack.data.mapper.toEntity
 import com.amaro.vitatrack.domain.model.ExerciseRoutine
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import com.amaro.vitatrack.domain.validation.RoutineValidator
 import com.amaro.vitatrack.feature.routines.RoutineUiState
 import org.junit.Assert.*
@@ -97,7 +98,7 @@ class RoutineValidationTest {
 
         ExerciseRoutine(
             name = "Rutina inválida",
-            exerciseIds = emptyList()
+            exercises = emptyList()
         )
     }
 
@@ -154,10 +155,15 @@ class RoutineValidationTest {
         val routine = ExerciseRoutine(
             id = 1L,
             name = "Rutina de prueba",
-            exerciseIds = listOf(
+            exercises = listOf(
                 "pushups",
                 "plank"
-            )
+            ).map { exerciseId ->
+
+                RoutineExercise(
+                    exerciseId = exerciseId
+                )
+            }
         )
 
         val state = RoutineUiState(
@@ -201,12 +207,16 @@ class RoutineValidationTest {
                 RoutineExerciseEntity(
                     routineId = 1L,
                     exerciseId = "plank",
-                    position = 1
+                    position = 1,
+                    sets = 4,
+                    reps = 12
                 ),
                 RoutineExerciseEntity(
                     routineId = 1L,
                     exerciseId = "pushups",
-                    position = 0
+                    position = 0,
+                    sets = 3,
+                    reps = 8
                 )
             )
         )
@@ -219,6 +229,22 @@ class RoutineValidationTest {
                 "plank"
             ),
             domain.exerciseIds
+        )
+
+        assertEquals(
+            listOf(
+                RoutineExercise(
+                    exerciseId = "pushups",
+                    sets = 3,
+                    reps = 8
+                ),
+                RoutineExercise(
+                    exerciseId = "plank",
+                    sets = 4,
+                    reps = 12
+                )
+            ),
+            domain.exercises
         )
 
         assertEquals(

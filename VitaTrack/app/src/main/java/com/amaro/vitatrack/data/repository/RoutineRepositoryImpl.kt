@@ -60,7 +60,7 @@ class RoutineRepositoryImpl(
 
             routine = routine.toEntity(),
 
-            exerciseIds = routine.exerciseIds
+            exercises = routine.exercises
         )
     }
 
@@ -80,7 +80,7 @@ class RoutineRepositoryImpl(
 
             routine = routine.toEntity(),
 
-            exerciseIds = routine.exerciseIds
+            exercises = routine.exercises
         )
     }
 

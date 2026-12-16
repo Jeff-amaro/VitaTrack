@@ -9,6 +9,7 @@ import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.local.entity.RoutineEntity
 import com.amaro.vitatrack.data.local.entity.SessionEntity
 import com.amaro.vitatrack.data.local.entity.WellbeingEntity
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -275,7 +276,8 @@ class RoutineMigrationTest {
             .addMigrations(
                 DatabaseMigrations.MIGRATION_1_2,
                 DatabaseMigrations.MIGRATION_2_3,
-                DatabaseMigrations.MIGRATION_3_4
+                DatabaseMigrations.MIGRATION_3_4,
+                DatabaseMigrations.MIGRATION_4_5
             )
             .build()
     }
@@ -351,10 +353,15 @@ class RoutineMigrationTest {
                         createdAtMillis = 1000L,
                         updatedAtMillis = 1000L
                     ),
-                    exerciseIds = listOf(
+                    exercises = listOf(
                         "mobility_002",
                         "mobility_001"
-                    )
+                    ).map { exerciseId ->
+
+                        RoutineExercise(
+                            exerciseId = exerciseId
+                        )
+                    }
                 )
 
             val routine =
@@ -434,6 +441,18 @@ class RoutineMigrationTest {
                     "mobility_001"
                 ),
                 routine?.orderedExerciseIds
+            )
+
+            assertEquals(
+                3,
+                routine?.orderedExercises
+                    ?.first()?.sets
+            )
+
+            assertEquals(
+                10,
+                routine?.orderedExercises
+                    ?.first()?.reps
             )
 
             val sessionDao =
@@ -562,6 +581,18 @@ class RoutineMigrationTest {
                     "mobility_001"
                 ),
                 routine?.orderedExerciseIds
+            )
+
+            assertEquals(
+                3,
+                routine?.orderedExercises
+                    ?.first()?.sets
+            )
+
+            assertEquals(
+                10,
+                routine?.orderedExercises
+                    ?.first()?.reps
             )
 
             val session =

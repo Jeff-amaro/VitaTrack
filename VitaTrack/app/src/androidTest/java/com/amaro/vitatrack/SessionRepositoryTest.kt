@@ -9,6 +9,7 @@ import com.amaro.vitatrack.data.local.entity.SessionEntity
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.data.repository.SessionRepositoryImpl
 import com.amaro.vitatrack.domain.model.ExerciseSession
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -250,10 +251,15 @@ class SessionRepositoryTest {
                                 createdAtMillis = 1000L,
                                 updatedAtMillis = 1000L
                             ),
-                            exerciseIds = listOf(
+                            exercises = listOf(
                                 "mobility_001",
                                 "mobility_002"
-                            )
+                            ).map { exerciseId ->
+
+                                RoutineExercise(
+                                    exerciseId = exerciseId
+                                )
+                            }
                         )
 
                 val firstId =

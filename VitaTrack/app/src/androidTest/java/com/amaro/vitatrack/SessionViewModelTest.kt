@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.domain.model.ExerciseRoutine
 import com.amaro.vitatrack.domain.model.ExerciseSession
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import com.amaro.vitatrack.domain.repository.RoutineRepository
 import com.amaro.vitatrack.domain.repository.SessionRepository
 import com.amaro.vitatrack.feature.sessions.SessionUiState
@@ -749,10 +750,15 @@ class SessionViewModelTest {
             ExerciseRoutine(
                 id = 1L,
                 name = "Rutina temporal",
-                exerciseIds = listOf(
+                exercises = listOf(
                     "mobility_002",
                     "mobility_001"
-                ),
+                ).map { exerciseId ->
+
+                    RoutineExercise(
+                        exerciseId = exerciseId
+                    )
+                },
                 createdAtMillis = 1000L,
                 updatedAtMillis = 1000L
             )

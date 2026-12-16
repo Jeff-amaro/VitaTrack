@@ -7,6 +7,7 @@ import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.data.repository.RoutineRepositoryImpl
 import com.amaro.vitatrack.domain.model.ExerciseRoutine
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -59,11 +60,16 @@ class RoutineRepositoryTest {
         return ExerciseRoutine(
             name = name,
             description = "Datos temporales",
-            exerciseIds = listOf(
+            exercises = listOf(
                 "mobility_001",
                 "mobility_002",
                 "mobility_003"
-            ),
+            ).map { exerciseId ->
+
+                RoutineExercise(
+                    exerciseId = exerciseId
+                )
+            },
             createdAtMillis = 1000L,
             updatedAtMillis = 1000L
         )
@@ -98,8 +104,8 @@ class RoutineRepositoryTest {
                 val updated = original.copy(
                     id = id,
                     name = "Rutina modificada",
-                    exerciseIds =
-                        original.exerciseIds.reversed(),
+                    exercises =
+                        original.exercises.reversed(),
                     updatedAtMillis = 2000L
                 )
 
@@ -129,8 +135,11 @@ class RoutineRepositoryTest {
             withTimeout(10000L) {
 
                 val invalid = sampleRoutine().copy(
-                    exerciseIds =
-                        listOf("unknown_id")
+                    exercises = listOf(
+                        RoutineExercise(
+                            exerciseId = "unknown_id"
+                        )
+                    )
                 )
 
                 try {
@@ -221,11 +230,16 @@ class RoutineRepositoryTest {
                 "routine_test_${UUID.randomUUID()}.db"
 
             val original = sampleRoutine().copy(
-                exerciseIds = listOf(
+                exercises = listOf(
                     "mobility_003",
                     "mobility_001",
                     "mobility_002"
-                )
+                ).map { exerciseId ->
+
+                    RoutineExercise(
+                        exerciseId = exerciseId
+                    )
+                }
             )
 
             try {

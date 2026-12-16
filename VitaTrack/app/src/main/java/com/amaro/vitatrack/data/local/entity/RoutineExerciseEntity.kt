@@ -46,5 +46,11 @@ data class RoutineExerciseEntity(
     @ColumnInfo(name = "exercise_id")
     val exerciseId: String,
 
-    val position: Int
+    val position: Int,
+
+    @ColumnInfo(defaultValue = "3")
+    val sets: Int = 3,
+
+    @ColumnInfo(defaultValue = "10")
+    val reps: Int = 10
 )

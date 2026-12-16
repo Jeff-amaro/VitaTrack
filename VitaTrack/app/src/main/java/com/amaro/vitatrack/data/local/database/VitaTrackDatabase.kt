@@ -25,7 +25,7 @@ import com.amaro.vitatrack.data.local.entity.WellbeingEntity
         SessionExerciseEntity::class,
         WellbeingEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class VitaTrackDatabase : RoomDatabase() {
@@ -63,7 +63,8 @@ abstract class VitaTrackDatabase : RoomDatabase() {
                     .addMigrations(
                         DatabaseMigrations.MIGRATION_1_2,
                         DatabaseMigrations.MIGRATION_2_3,
-                        DatabaseMigrations.MIGRATION_3_4
+                        DatabaseMigrations.MIGRATION_3_4,
+                        DatabaseMigrations.MIGRATION_4_5
                     )
                     .build()
                     .also { database ->

@@ -3,6 +3,7 @@ package com.amaro.vitatrack.data.mapper
 import com.amaro.vitatrack.data.local.entity.RoutineEntity
 import com.amaro.vitatrack.data.local.relation.RoutineWithExercises
 import com.amaro.vitatrack.domain.model.ExerciseRoutine
+import com.amaro.vitatrack.domain.model.RoutineExercise
 
 fun RoutineWithExercises.toDomain():
         ExerciseRoutine {
@@ -15,7 +16,14 @@ fun RoutineWithExercises.toDomain():
 
         description = routine.description,
 
-        exerciseIds = orderedExerciseIds,
+        exercises = orderedExercises.map { exercise ->
+
+            RoutineExercise(
+                exerciseId = exercise.exerciseId,
+                sets = exercise.sets,
+                reps = exercise.reps
+            )
+        },
 
         createdAtMillis =
             routine.createdAtMillis,

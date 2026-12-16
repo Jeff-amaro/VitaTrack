@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.amaro.vitatrack.data.local.entity.RoutineEntity
 import com.amaro.vitatrack.data.local.entity.RoutineExerciseEntity
 import com.amaro.vitatrack.data.local.relation.RoutineWithExercises
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -79,23 +80,23 @@ abstract class RoutineDao {
     open suspend fun insertWithExercises(
         routine: RoutineEntity,
 
-        exerciseIds: List<String>
+        exercises: List<RoutineExercise>
     ): Long {
 
         require(routine.id == 0L)
 
-        validateExerciseIds(exerciseIds)
+        validateExercises(exercises)
 
         val routineId =
             insertRoutine(routine)
 
-        val exercises =
+        val exerciseEntities =
             createExerciseEntities(
                 routineId,
-                exerciseIds
+                exercises
             )
 
-        insertExercises(exercises)
+        insertExercises(exerciseEntities)
 
         return routineId
     }
@@ -104,12 +105,12 @@ abstract class RoutineDao {
     open suspend fun updateWithExercises(
         routine: RoutineEntity,
 
-        exerciseIds: List<String>
+        exercises: List<RoutineExercise>
     ) {
 
         require(routine.id > 0L)
 
-        validateExerciseIds(exerciseIds)
+        validateExercises(exercises)
 
         val updatedRows =
             updateRoutine(routine)
@@ -120,49 +121,55 @@ abstract class RoutineDao {
 
         deleteExercises(routine.id)
 
-        val exercises =
+        val exerciseEntities =
             createExerciseEntities(
                 routine.id,
-                exerciseIds
+                exercises
             )
 
-        insertExercises(exercises)
+        insertExercises(exerciseEntities)
     }
 
-    private fun validateExerciseIds(
-        exerciseIds: List<String>
+    private fun validateExercises(
+        exercises: List<RoutineExercise>
     ) {
 
-        require(exerciseIds.isNotEmpty())
+        require(exercises.isNotEmpty())
 
         require(
-            exerciseIds.none {
-                it.isBlank()
+            exercises.none {
+                it.exerciseId.isBlank()
             }
         )
 
         require(
-            exerciseIds.size ==
-                    exerciseIds.toSet().size
+            exercises.size ==
+                    exercises.map { it.exerciseId }
+                        .toSet()
+                        .size
         )
     }
 
     private fun createExerciseEntities(
         routineId: Long,
 
-        exerciseIds: List<String>
+        exercises: List<RoutineExercise>
     ): List<RoutineExerciseEntity> {
 
-        return exerciseIds.mapIndexed {
-                index, exerciseId ->
+        return exercises.mapIndexed {
+                index, exercise ->
 
             RoutineExerciseEntity(
 
                 routineId = routineId,
 
-                exerciseId = exerciseId,
+                exerciseId = exercise.exerciseId,
 
-                position = index
+                position = index,
+
+                sets = exercise.sets,
+
+                reps = exercise.reps
             )
         }
     }

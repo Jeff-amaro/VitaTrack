@@ -19,8 +19,9 @@ data class RoutineWithExercises(
 
 ) {
 
+    val orderedExercises: List<RoutineExerciseEntity>
+        get() = exercises.sortedBy { it.position }
+
     val orderedExerciseIds: List<String>
-        get() = exercises
-            .sortedBy { it.position }
-            .map { it.exerciseId }
+        get() = orderedExercises.map { it.exerciseId }
 }

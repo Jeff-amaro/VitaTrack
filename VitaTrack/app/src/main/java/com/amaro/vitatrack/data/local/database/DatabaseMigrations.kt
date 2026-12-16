@@ -160,4 +160,29 @@ object DatabaseMigrations {
                 )
             }
         }
+
+    val MIGRATION_4_5 =
+        object : Migration(4, 5) {
+
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
+
+                db.execSQL(
+                    """
+                    ALTER TABLE `routine_exercises`
+                    ADD COLUMN `sets` INTEGER NOT NULL
+                        DEFAULT 3
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    ALTER TABLE `routine_exercises`
+                    ADD COLUMN `reps` INTEGER NOT NULL
+                        DEFAULT 10
+                    """.trimIndent()
+                )
+            }
+        }
 }

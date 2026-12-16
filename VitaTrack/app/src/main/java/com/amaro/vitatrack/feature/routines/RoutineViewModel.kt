@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.amaro.vitatrack.domain.model.ExerciseRoutine
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import com.amaro.vitatrack.domain.repository.ExerciseRepository
 import com.amaro.vitatrack.domain.repository.RoutineRepository
 import kotlinx.coroutines.CancellationException
@@ -381,12 +382,25 @@ class RoutineViewModel(
 
                 if (original != null) {
 
+                    val exercises =
+                        state.selectedExerciseIds.map {
+                                exerciseId ->
+
+                            original.exercises
+                                .firstOrNull { exercise ->
+                                    exercise.exerciseId ==
+                                            exerciseId
+                                }
+                                ?: RoutineExercise(
+                                    exerciseId = exerciseId
+                                )
+                        }
+
                     val updatedRoutine = original.copy(
                         name = state.name.trim(),
                         description =
                             state.description.trim(),
-                        exerciseIds =
-                            state.selectedExerciseIds.toList(),
+                        exercises = exercises,
                         updatedAtMillis = maxOf(
                             System.currentTimeMillis(),
                             original.updatedAtMillis
@@ -403,8 +417,14 @@ class RoutineViewModel(
                         name = state.name.trim(),
                         description =
                             state.description.trim(),
-                        exerciseIds =
-                            state.selectedExerciseIds.toList()
+                        exercises =
+                            state.selectedExerciseIds.map {
+                                    exerciseId ->
+
+                                RoutineExercise(
+                                    exerciseId = exerciseId
+                                )
+                            }
                     )
 
                     routineRepository.insert(newRoutine)

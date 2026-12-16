@@ -113,7 +113,13 @@ class DataManagementRepositoryTest {
                     createdAtMillis = timestamp,
                     updatedAtMillis = timestamp
                 ),
-                exerciseIds = exerciseIds
+                exercises = exerciseIds.map {
+                        exerciseId ->
+
+                    RoutineExercise(
+                        exerciseId = exerciseId
+                    )
+                }
             )
 
         database.sessionDao().insertWithExercises(

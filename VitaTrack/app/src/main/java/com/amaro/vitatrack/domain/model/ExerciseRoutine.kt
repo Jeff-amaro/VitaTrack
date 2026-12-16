@@ -10,7 +10,7 @@ data class ExerciseRoutine(
 
     val description: String = "",
 
-    val exerciseIds: List<String>,
+    val exercises: List<RoutineExercise>,
 
     val createdAtMillis: Long =
         System.currentTimeMillis(),
@@ -27,11 +27,13 @@ data class ExerciseRoutine(
         }
 
         require(
-            RoutineValidator.isValid(
-                name = name,
-                description = description,
-                exerciseIds = exerciseIds
-            )
+            RoutineValidator.validateName(name) == null &&
+                    RoutineValidator.validateDescription(
+                        description
+                    ) == null &&
+                    RoutineValidator.validateExerciseEntries(
+                        exercises
+                    ) == null
         ) {
             "La información de la rutina no es válida"
         }
@@ -43,8 +45,13 @@ data class ExerciseRoutine(
         }
     }
 
+    val exerciseIds: List<String>
+        get() = exercises.map { exercise ->
+            exercise.exerciseId
+        }
+
     val exerciseCount: Int
-        get() = exerciseIds.size
+        get() = exercises.size
 
     fun containsExercise(
         exerciseId: String

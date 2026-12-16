@@ -1,5 +1,7 @@
 package com.amaro.vitatrack.domain.validation
 
+import com.amaro.vitatrack.domain.model.RoutineExercise
+
 object RoutineValidator {
 
     const val MAX_NAME_LENGTH = 80
@@ -59,6 +61,49 @@ object RoutineValidator {
                     exerciseIds.toSet().size ->
 
                 "No se permiten ejercicios duplicados"
+
+            else -> null
+        }
+    }
+
+    fun validateExerciseEntries(
+        exercises: List<RoutineExercise>
+    ): String? {
+
+        val exerciseIds = exercises.map { exercise ->
+            exercise.exerciseId
+        }
+
+        return when {
+
+            exercises.isEmpty() ->
+
+                "Selecciona al menos un ejercicio"
+
+            exerciseIds.any {
+                it.isBlank()
+            } ->
+
+                "Existe un ejercicio con identificador inválido"
+
+            exerciseIds.size !=
+                    exerciseIds.toSet().size ->
+
+                "No se permiten ejercicios duplicados"
+
+            exercises.any {
+                it.sets !in RoutineExercise.MIN_SETS..
+                        RoutineExercise.MAX_SETS
+            } ->
+
+                "El número de series no es válido"
+
+            exercises.any {
+                it.reps !in RoutineExercise.MIN_REPS..
+                        RoutineExercise.MAX_REPS
+            } ->
+
+                "El número de repeticiones no es válido"
 
             else -> null
         }
