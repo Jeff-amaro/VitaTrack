@@ -185,4 +185,36 @@ object DatabaseMigrations {
                 )
             }
         }
+
+    val MIGRATION_5_6 =
+        object : Migration(5, 6) {
+
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS
+                    `weight_records` (
+                        `id` INTEGER PRIMARY KEY
+                            AUTOINCREMENT NOT NULL,
+                        `weight_kg` REAL NOT NULL,
+                        `recorded_at` INTEGER NOT NULL,
+                        `notes` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS
+                    `index_weight_records_recorded_at`
+                    ON `weight_records` (
+                        `recorded_at`
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 }

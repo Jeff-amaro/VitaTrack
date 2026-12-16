@@ -8,12 +8,14 @@ import com.amaro.vitatrack.data.local.dao.ActivityDao
 import com.amaro.vitatrack.data.local.dao.DataManagementDao
 import com.amaro.vitatrack.data.local.dao.RoutineDao
 import com.amaro.vitatrack.data.local.dao.SessionDao
+import com.amaro.vitatrack.data.local.dao.WeightRecordDao
 import com.amaro.vitatrack.data.local.dao.WellbeingDao
 import com.amaro.vitatrack.data.local.entity.ActivityEntity
 import com.amaro.vitatrack.data.local.entity.RoutineEntity
 import com.amaro.vitatrack.data.local.entity.RoutineExerciseEntity
 import com.amaro.vitatrack.data.local.entity.SessionEntity
 import com.amaro.vitatrack.data.local.entity.SessionExerciseEntity
+import com.amaro.vitatrack.data.local.entity.WeightRecordEntity
 import com.amaro.vitatrack.data.local.entity.WellbeingEntity
 
 @Database(
@@ -23,9 +25,10 @@ import com.amaro.vitatrack.data.local.entity.WellbeingEntity
         RoutineExerciseEntity::class,
         SessionEntity::class,
         SessionExerciseEntity::class,
-        WellbeingEntity::class
+        WellbeingEntity::class,
+        WeightRecordEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class VitaTrackDatabase : RoomDatabase() {
@@ -37,6 +40,8 @@ abstract class VitaTrackDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
 
     abstract fun wellbeingDao(): WellbeingDao
+
+    abstract fun weightRecordDao(): WeightRecordDao
 
     abstract fun dataManagementDao(): DataManagementDao
 
@@ -64,7 +69,8 @@ abstract class VitaTrackDatabase : RoomDatabase() {
                         DatabaseMigrations.MIGRATION_1_2,
                         DatabaseMigrations.MIGRATION_2_3,
                         DatabaseMigrations.MIGRATION_3_4,
-                        DatabaseMigrations.MIGRATION_4_5
+                        DatabaseMigrations.MIGRATION_4_5,
+                        DatabaseMigrations.MIGRATION_5_6
                     )
                     .build()
                     .also { database ->
