@@ -26,6 +26,7 @@ import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.repository.WeightRepositoryImpl
 import com.amaro.vitatrack.data.repository.WellbeingRepositoryImpl
 import com.amaro.vitatrack.feature.calendar.CalendarRoute
+import com.amaro.vitatrack.feature.weight.WeightFormScreen
 import com.amaro.vitatrack.feature.weight.WeightScreen
 import com.amaro.vitatrack.feature.weight.WeightViewModel
 import com.amaro.vitatrack.feature.wellbeing.WellbeingScreen
@@ -130,7 +131,8 @@ fun RecordsHubScreen(
     val navigationEnabled =
         !recordsState.isBusy &&
                 recordsState.activityToDelete == null &&
-                !wellbeingRequiresAttention
+                !wellbeingRequiresAttention &&
+                !weightState.isFormOpen
 
     val showHubHeader = when (activeSection) {
 
@@ -138,6 +140,8 @@ fun RecordsHubScreen(
 
         "wellbeing" -> !wellbeingState.isFormOpen &&
                 !wellbeingState.isHistoryOpen
+
+        "weight" -> !weightState.isFormOpen
 
         else -> true
     }
@@ -306,13 +310,60 @@ fun RecordsHubScreen(
 
             "weight" -> {
 
-                WeightScreen(
-                    uiState = weightState,
-                    onRegisterWeight = {},
-                    onRetry =
-                        weightViewModel::retryLoading,
-                    modifier = Modifier.weight(1f)
-                )
+                if (weightState.isFormOpen) {
+
+                    WeightFormScreen(
+                        uiState = weightState,
+
+                        onBack =
+                            weightViewModel::cancelForm,
+
+                        onWeightChange =
+                            weightViewModel::updateWeightInput,
+
+                        onStepWeight =
+                            weightViewModel::stepWeight,
+
+                        onDateSelected =
+                            weightViewModel::updateSelectedDate,
+
+                        onNotesChange =
+                            weightViewModel::updateNotes,
+
+                        onSave = weightViewModel::save,
+
+                        onRequestDelete =
+                            weightViewModel::requestDeleteEditing,
+
+                        onCancelDelete =
+                            weightViewModel::cancelDelete,
+
+                        onConfirmDelete =
+                            weightViewModel::confirmDelete,
+
+                        modifier = Modifier.weight(1f)
+                    )
+
+                } else {
+
+                    WeightScreen(
+                        uiState = weightState,
+
+                        onRegisterWeight =
+                            weightViewModel::startCreating,
+
+                        onRecordClick =
+                            weightViewModel::startEditing,
+
+                        onDismissSuccess =
+                            weightViewModel::dismissSuccessMessage,
+
+                        onRetry =
+                            weightViewModel::retryLoading,
+
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             else -> {

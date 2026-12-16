@@ -28,6 +28,7 @@ import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaListRow
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.core.designsystem.components.VitaSectionHeader
+import com.amaro.vitatrack.core.designsystem.components.VitaSmallTextButton
 import com.amaro.vitatrack.core.designsystem.icons.VitaIcon
 import com.amaro.vitatrack.core.designsystem.icons.VitaIcons
 import com.amaro.vitatrack.domain.model.WeightRecord
@@ -49,6 +50,8 @@ private val SpanishLocale =
 fun WeightScreen(
     uiState: WeightUiState,
     onRegisterWeight: () -> Unit,
+    onRecordClick: (WeightRecord) -> Unit,
+    onDismissSuccess: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -134,6 +137,48 @@ fun WeightScreen(
                     )
             ) {
 
+                if (uiState.successMessage != null) {
+
+                    item {
+
+                        VitaCard {
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+
+                                verticalAlignment =
+                                    Alignment.CenterVertically,
+
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(
+                                        VitaDimensions.spaceMedium
+                                    )
+                            ) {
+
+                                Text(
+                                    text =
+                                        uiState.successMessage,
+
+                                    modifier =
+                                        Modifier.weight(1f),
+
+                                    style =
+                                        MaterialTheme.typography.bodyMedium,
+
+                                    color = colors.textPrimary
+                                )
+
+                                VitaSmallTextButton(
+                                    text = "Cerrar",
+                                    onClick =
+                                        onDismissSuccess
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (summary != null) {
 
                     item {
@@ -195,7 +240,10 @@ fun WeightScreen(
                                 ]
 
                             WeightRecordRow(
-                                record = record
+                                record = record,
+                                onClick = {
+                                    onRecordClick(record)
+                                }
                             )
                         }
                     }
@@ -256,7 +304,7 @@ private fun AverageCard(
 
             Text(
                 text = summary.currentAverageKg
-                    ?.let { formatKg(it) }
+                    ?.let { "${formatKg(it)} kg" }
                     ?: "—",
 
                 style =
@@ -541,7 +589,8 @@ private fun WeightChartCard(
 
 @Composable
 private fun WeightRecordRow(
-    record: WeightRecord
+    record: WeightRecord,
+    onClick: () -> Unit
 ) {
 
     val colors = VitaTheme.colors
@@ -556,6 +605,8 @@ private fun WeightRecordRow(
         ),
 
         leadingIcon = null,
+
+        onClick = onClick,
 
         trailingContent = {
 
