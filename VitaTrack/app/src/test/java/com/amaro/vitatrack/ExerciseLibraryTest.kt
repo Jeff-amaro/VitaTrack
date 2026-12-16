@@ -2,8 +2,11 @@ package com.amaro.vitatrack
 
 import com.amaro.vitatrack.data.local.catalog.ExerciseCatalog
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
+import com.amaro.vitatrack.domain.model.BodyRegion
 import com.amaro.vitatrack.domain.model.ExerciseCategory
-import com.amaro.vitatrack.domain.model.ExerciseEquipment
+import com.amaro.vitatrack.domain.model.ExerciseLevel
+import com.amaro.vitatrack.domain.model.ExerciseMaterial
+import com.amaro.vitatrack.domain.model.MuscleGroup
 import com.amaro.vitatrack.feature.library.LibraryEquipmentFilter
 import com.amaro.vitatrack.feature.library.LibraryUiState
 import org.junit.Assert.assertEquals
@@ -19,49 +22,96 @@ class ExerciseLibraryTest {
         ExerciseCatalog.getAll()
 
     @Test
-    fun catalog_contains15UniqueExercises() {
+    fun catalog_contains25UniqueExercises() {
 
         assertEquals(
-            15,
+            25,
             exercises.size
         )
 
         assertEquals(
-            15,
+            25,
             exercises.map { it.id }.toSet().size
+        )
+
+        assertEquals(
+            setOf(
+                "pushups",
+                "incline_push_up",
+                "bodyweight_squat",
+                "bodyweight_walking_lunge",
+                "butt_lift_bridge",
+                "plank",
+                "crunches",
+                "bench_dips",
+                "mountain_climbers",
+                "dead_bug",
+                "dumbbell_bicep_curl",
+                "hammer_curls",
+                "bent_over_two_dumbbell_row",
+                "dumbbell_squat",
+                "dumbbell_lunges",
+                "side_lateral_raise",
+                "seated_dumbbell_press",
+                "barbell_curl",
+                "bent_over_barbell_row",
+                "barbell_squat",
+                "standing_military_press",
+                "band_pull_apart",
+                "squats_with_bands",
+                "goblet_squat",
+                "pullups"
+            ),
+            exercises.map { it.id }.toSet()
         )
 
         assertTrue(
             exercises.all {
                 it.name.isNotBlank() &&
                         it.description.isNotBlank() &&
+                        it.steps.size >= 3 &&
+                        it.steps.all { step -> step.isNotBlank() } &&
                         it.safetyNote.isNotBlank()
             }
         )
     }
 
     @Test
-    fun catalog_containsAllCategories() {
+    fun catalog_coversMaterialsMuscleGroupsAndLevels() {
 
-        ExerciseCategory.entries.forEach {
-                category ->
+        assertEquals(
+            ExerciseMaterial.entries.toSet(),
+            exercises.map { it.material }.toSet()
+        )
 
-            val results =
-                ExerciseCatalog.getByCategory(
-                    category
-                )
+        assertEquals(
+            MuscleGroup.entries.toSet(),
+            exercises.map { it.muscleGroup }.toSet()
+        )
 
-            assertEquals(
-                3,
-                results.size
+        assertEquals(
+            ExerciseLevel.entries.toSet(),
+            exercises.map { it.level }.toSet()
+        )
+    }
+
+    @Test
+    fun catalog_buildsImageNamesFromId() {
+
+        val exercise =
+            requireNotNull(
+                ExerciseCatalog.getById("pushups")
             )
 
-            assertTrue(
-                results.all {
-                    it.category == category
-                }
-            )
-        }
+        assertEquals(
+            "ex_pushups_1",
+            exercise.initialImageName
+        )
+
+        assertEquals(
+            "ex_pushups_2",
+            exercise.finalImageName
+        )
     }
 
     @Test
@@ -75,19 +125,62 @@ class ExerciseLibraryTest {
             repository.getAll()
         )
 
-        val exercise =
-            repository.getById("strength_001")
+        val pushups =
+            repository.getById("pushups")
 
-        assertNotNull(exercise)
+        assertNotNull(pushups)
 
         assertEquals(
-            "Flexiones en pared",
-            exercise?.name
+            "Flexiones",
+            pushups?.name
         )
 
         assertEquals(
-            "Pared",
-            exercise?.equipmentLabel
+            ExerciseMaterial.NONE,
+            pushups?.material
+        )
+
+        assertEquals(
+            "Sin equipo",
+            pushups?.equipmentLabel
+        )
+
+        assertTrue(
+            pushups?.requiresEquipment == false
+        )
+
+        val gobletSquat =
+            repository.getById("goblet_squat")
+
+        assertNotNull(gobletSquat)
+
+        assertEquals(
+            ExerciseMaterial.KETTLEBELL,
+            gobletSquat?.material
+        )
+
+        assertEquals(
+            "Pesa rusa",
+            gobletSquat?.equipmentLabel
+        )
+
+        assertEquals(
+            MuscleGroup.LEGS,
+            gobletSquat?.muscleGroup
+        )
+
+        assertEquals(
+            ExerciseLevel.INTERMEDIATE,
+            gobletSquat?.level
+        )
+
+        assertTrue(
+            gobletSquat?.bodyRegions?.containsAll(
+                listOf(
+                    BodyRegion.LEGS,
+                    BodyRegion.HIPS
+                )
+            ) == true
         )
 
         assertNull(
@@ -95,10 +188,23 @@ class ExerciseLibraryTest {
         )
 
         assertEquals(
-            3,
+            listOf("mountain_climbers"),
             repository.getByCategory(
                 ExerciseCategory.CARDIO
+            ).map { it.id }
+        )
+
+        assertEquals(
+            24,
+            repository.getByCategory(
+                ExerciseCategory.STRENGTH
             ).size
+        )
+
+        assertTrue(
+            repository.getByCategory(
+                ExerciseCategory.MOBILITY
+            ).isEmpty()
         )
     }
 
@@ -107,7 +213,7 @@ class ExerciseLibraryTest {
 
         val state = LibraryUiState(
             exercises = exercises,
-            searchQuery = "  ELEVACION  ",
+            searchQuery = "  SENTADILLA GOBLET ",
             isLoading = false
         )
 
@@ -117,13 +223,13 @@ class ExerciseLibraryTest {
         )
 
         assertEquals(
-            "strength_003",
+            "goblet_squat",
             state.filteredExercises.first().id
         )
     }
 
     @Test
-    fun equipmentFilter_returnsMatchingExercises() {
+    fun materialFilter_returnsMatchingExercises() {
 
         val state = LibraryUiState(
             exercises = exercises,
@@ -132,69 +238,113 @@ class ExerciseLibraryTest {
         )
 
         assertEquals(
-            6,
+            10,
             state.filteredCount
         )
 
         assertTrue(
             state.filteredExercises.all {
-                it.equipment.isEmpty()
+                it.material == ExerciseMaterial.NONE &&
+                        !it.requiresEquipment
             }
         )
 
-        val wallState = state.copy(
+        val dumbbellState = state.copy(
             selectedEquipment =
-                LibraryEquipmentFilter.WALL
+                LibraryEquipmentFilter.DUMBBELLS
         )
 
         assertEquals(
-            6,
-            wallState.filteredCount
+            7,
+            dumbbellState.filteredCount
         )
 
         assertTrue(
-            wallState.filteredExercises.all {
-                ExerciseEquipment.WALL in it.equipment
+            dumbbellState.filteredExercises.all {
+                it.material == ExerciseMaterial.DUMBBELLS
             }
         )
 
-        val matState = state.copy(
+        val barbellState = state.copy(
             selectedEquipment =
-                LibraryEquipmentFilter.MAT
+                LibraryEquipmentFilter.BARBELL
         )
 
-        assertTrue(
-            matState.filteredExercises.isEmpty()
+        assertEquals(
+            4,
+            barbellState.filteredCount
         )
-    }
 
-    @Test
-    fun filters_combineSearchCategoryAndEquipment() {
-
-        val state = LibraryUiState(
-            exercises = exercises,
-            searchQuery = "movilidad",
-            selectedCategory =
-                ExerciseCategory.MOBILITY,
+        val bandsState = state.copy(
             selectedEquipment =
-                LibraryEquipmentFilter.NONE
+                LibraryEquipmentFilter.BANDS
         )
 
         assertEquals(
             2,
-            state.filteredCount
+            bandsState.filteredCount
         )
 
-        assertTrue(
-            state.filteredExercises.all {
-                it.category ==
-                        ExerciseCategory.MOBILITY &&
-                        it.equipment.isEmpty()
-            }
+        val kettlebellState = state.copy(
+            selectedEquipment =
+                LibraryEquipmentFilter.KETTLEBELL
         )
 
         assertEquals(
-            15,
+            1,
+            kettlebellState.filteredCount
+        )
+
+        val pullUpState = state.copy(
+            selectedEquipment =
+                LibraryEquipmentFilter.PULL_UP_BAR
+        )
+
+        assertEquals(
+            1,
+            pullUpState.filteredCount
+        )
+
+        assertEquals(
+            "pullups",
+            pullUpState.filteredExercises.first().id
+        )
+
+        val allState = state.copy(
+            selectedEquipment =
+                LibraryEquipmentFilter.ALL
+        )
+
+        assertEquals(
+            25,
+            allState.filteredCount
+        )
+    }
+
+    @Test
+    fun filters_combineSearchCategoryAndMaterial() {
+
+        val state = LibraryUiState(
+            exercises = exercises,
+            searchQuery = "sentadilla",
+            selectedCategory =
+                ExerciseCategory.STRENGTH,
+            selectedEquipment =
+                LibraryEquipmentFilter.DUMBBELLS
+        )
+
+        assertEquals(
+            1,
+            state.filteredCount
+        )
+
+        assertEquals(
+            "dumbbell_squat",
+            state.filteredExercises.first().id
+        )
+
+        assertEquals(
+            25,
             state.totalExercises
         )
 
@@ -209,8 +359,8 @@ class ExerciseLibraryTest {
         val state = LibraryUiState(
             exercises = exercises,
             favoriteIds = setOf(
-                "strength_001",
-                "mobility_001",
+                "pushups",
+                "mountain_climbers",
                 "unknown_id"
             ),
             showOnlyFavorites = true,
@@ -228,16 +378,16 @@ class ExerciseLibraryTest {
         )
 
         assertTrue(
-            state.isFavorite("strength_001")
+            state.isFavorite("pushups")
         )
 
         assertFalse(
-            state.isFavorite("cardio_001")
+            state.isFavorite("plank")
         )
 
         val filteredState = state.copy(
             selectedCategory =
-                ExerciseCategory.MOBILITY
+                ExerciseCategory.CARDIO
         )
 
         assertEquals(
@@ -246,7 +396,7 @@ class ExerciseLibraryTest {
         )
 
         assertEquals(
-            "mobility_001",
+            "mountain_climbers",
             filteredState.filteredExercises.first().id
         )
     }

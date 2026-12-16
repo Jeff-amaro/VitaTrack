@@ -76,8 +76,8 @@ class RoutineValidationTest {
         assertNotNull(
             RoutineValidator.validateExercises(
                 listOf(
-                    "mobility_001",
-                    "mobility_001"
+                    "pushups",
+                    "pushups"
                 )
             )
         )
@@ -85,8 +85,8 @@ class RoutineValidationTest {
         assertNull(
             RoutineValidator.validateExercises(
                 listOf(
-                    "mobility_001",
-                    "mobility_002"
+                    "pushups",
+                    "plank"
                 )
             )
         )
@@ -117,7 +117,7 @@ class RoutineValidationTest {
         val valid = initial.copy(
             name = "Rutina de prueba",
             selectedExerciseIds =
-                listOf("mobility_001")
+                listOf("pushups")
         )
 
         assertTrue(valid.canSave)
@@ -155,8 +155,8 @@ class RoutineValidationTest {
             id = 1L,
             name = "Rutina de prueba",
             exerciseIds = listOf(
-                "mobility_001",
-                "mobility_002"
+                "pushups",
+                "plank"
             )
         )
 
@@ -200,12 +200,12 @@ class RoutineValidationTest {
             exercises = listOf(
                 RoutineExerciseEntity(
                     routineId = 1L,
-                    exerciseId = "mobility_002",
+                    exerciseId = "plank",
                     position = 1
                 ),
                 RoutineExerciseEntity(
                     routineId = 1L,
-                    exerciseId = "mobility_001",
+                    exerciseId = "pushups",
                     position = 0
                 )
             )
@@ -215,8 +215,8 @@ class RoutineValidationTest {
 
         assertEquals(
             listOf(
-                "mobility_001",
-                "mobility_002"
+                "pushups",
+                "plank"
             ),
             domain.exerciseIds
         )
@@ -233,7 +233,7 @@ class RoutineValidationTest {
 
         assertTrue(
             domain.containsExercise(
-                "mobility_001"
+                "pushups"
             )
         )
     }

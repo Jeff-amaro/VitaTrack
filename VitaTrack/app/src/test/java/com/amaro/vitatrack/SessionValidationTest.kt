@@ -180,7 +180,7 @@ class SessionValidationTest {
         val valid = initial.copy(
             title = "Sesión de prueba",
             selectedExerciseIds =
-                listOf("mobility_001")
+                listOf("pushups")
         )
 
         assertTrue(valid.canReview)

@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.amaro.vitatrack.domain.model.EquipmentCategory
-import com.amaro.vitatrack.domain.model.ExerciseEquipment
+import com.amaro.vitatrack.domain.model.ExerciseMaterial
 import com.amaro.vitatrack.domain.repository.EquipmentRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -176,7 +176,7 @@ class EquipmentViewModel(
     }
 
     fun openEquipment(
-        equipment: ExerciseEquipment
+        equipment: ExerciseMaterial
     ) {
 
         val state =

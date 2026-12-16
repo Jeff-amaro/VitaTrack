@@ -29,7 +29,7 @@ import com.amaro.vitatrack.data.repository.EquipmentRepositoryImpl
 import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.domain.model.EquipmentCategory
 import com.amaro.vitatrack.domain.model.EquipmentInfo
-import com.amaro.vitatrack.domain.model.ExerciseEquipment
+import com.amaro.vitatrack.domain.model.ExerciseMaterial
 import com.amaro.vitatrack.feature.equipment.components.EquipmentIcon
 import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 
@@ -39,7 +39,7 @@ fun EquipmentScreen(
     onSearchChange: (String) -> Unit,
     onCategoryChange: (EquipmentCategory?) -> Unit,
     onClearFilters: () -> Unit,
-    onEquipmentClick: (ExerciseEquipment) -> Unit,
+    onEquipmentClick: (ExerciseMaterial) -> Unit,
     onWithoutEquipmentClick: () -> Unit,
     onCloseDetail: () -> Unit,
     onRetry: () -> Unit,
@@ -528,14 +528,14 @@ private fun EquipmentDetailPreview() {
     EquipmentPreview(
         darkTheme = false,
         initialEquipment =
-            ExerciseEquipment.CHAIR
+            ExerciseMaterial.DUMBBELLS
     )
 }
 
 @Composable
 private fun EquipmentPreview(
     darkTheme: Boolean,
-    initialEquipment: ExerciseEquipment? = null
+    initialEquipment: ExerciseMaterial? = null
 ) {
 
     val repository = remember {

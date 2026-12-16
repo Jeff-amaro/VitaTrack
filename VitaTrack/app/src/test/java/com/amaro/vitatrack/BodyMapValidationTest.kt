@@ -271,11 +271,19 @@ class BodyMapValidationTest {
 
         assertEquals(
             setOf(
-                "cardio_001",
-                "balance_003"
+                "mountain_climbers"
             ),
             fullBodyIds
         )
+
+        BodyRegion.entries.forEach { region ->
+
+            assertTrue(
+                repository.getRelatedExercises(
+                    region
+                ).isNotEmpty()
+            )
+        }
     }
 
     @Test
@@ -283,7 +291,7 @@ class BodyMapValidationTest {
 
         val exercise = requireNotNull(
             exerciseRepository.getById(
-                "strength_001"
+                "pushups"
             )
         )
 
@@ -385,7 +393,7 @@ class BodyMapValidationTest {
 
         assertNotNull(
             ready.findRelatedExercise(
-                "strength_001"
+                "pushups"
             )
         )
 
@@ -406,7 +414,7 @@ class BodyMapValidationTest {
 
         assertNull(
             unavailable.findRelatedExercise(
-                "strength_001"
+                "pushups"
             )
         )
 

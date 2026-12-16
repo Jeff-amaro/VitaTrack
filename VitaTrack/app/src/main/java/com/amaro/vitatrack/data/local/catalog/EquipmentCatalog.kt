@@ -2,100 +2,160 @@ package com.amaro.vitatrack.data.local.catalog
 
 import com.amaro.vitatrack.domain.model.EquipmentCategory
 import com.amaro.vitatrack.domain.model.EquipmentInfo
-import com.amaro.vitatrack.domain.model.ExerciseEquipment
+import com.amaro.vitatrack.domain.model.ExerciseMaterial
 
 object EquipmentCatalog {
 
     private val materials: List<EquipmentInfo> =
         listOf(
 
-            // PARED
+            // MANCUERNAS
 
             EquipmentInfo(
 
                 equipment =
-                    ExerciseEquipment.WALL,
+                    ExerciseMaterial.DUMBBELLS,
 
                 category =
-                    EquipmentCategory.FIXED_SUPPORT,
+                    EquipmentCategory.FREE_WEIGHT,
 
                 description =
-                    "Superficie vertical fija que puede servir como referencia o apoyo en diferentes actividades cotidianas.",
+                    "Pesas manuales que permiten añadir resistencia de forma gradual a ejercicios de tren superior e inferior.",
 
                 characteristics = listOf(
 
-                    "Superficie fija",
+                    "Peso ligero y fácil de sujetar",
 
-                    "Estructura firme",
+                    "Permiten trabajar un lado a la vez",
 
-                    "No requiere almacenamiento"
+                    "Versátiles para tren superior e inferior",
+
+                    "Fáciles de almacenar"
                 ),
 
                 safetyNote =
-                    "Evita superficies dañadas, inestables o resbaladizas.",
+                    "Asegúrate de que los discos y las tuercas estén bien fijados antes de usar la mancuerna.",
 
                 careNote =
-                    "Mantén la superficie limpia y libre de objetos que puedan ocasionar accidentes."
+                    "Revisa periódicamente el estado de las agarraderas y guarda las mancuernas en un lugar seco."
             ),
 
-            // SILLA ESTABLE
+            // BARRA
 
             EquipmentInfo(
 
                 equipment =
-                    ExerciseEquipment.CHAIR,
+                    ExerciseMaterial.BARBELL,
 
                 category =
-                    EquipmentCategory.HOUSEHOLD,
+                    EquipmentCategory.FREE_WEIGHT,
 
                 description =
-                    "Mueble doméstico utilizado para sentarse y como elemento de apoyo en actividades cotidianas.",
+                    "Barra con discos que permite trabajar con cargas mayores en ejercicios de fuerza de cuerpo completo.",
 
                 characteristics = listOf(
 
-                    "Estructura firme",
+                    "Carga progresiva con discos",
 
-                    "Base estable",
+                    "Agarre firme con ambas manos",
 
-                    "Asiento en buenas condiciones",
+                    "Requiere espacio para su manejo",
 
-                    "Sin ruedas"
+                    "Necesita almacenamiento adecuado"
                 ),
 
                 safetyNote =
-                    "Evita utilizar sillas deterioradas, plegables inestables o con piezas sueltas.",
+                    "Coloca los seguros en la barra y utiliza un soporte estable antes de entrenar.",
 
                 careNote =
-                    "Revisa periódicamente el estado de las patas, el asiento y las uniones."
+                    "Limpia la barra después de cada uso y verifica el estado de los discos y los seguros."
             ),
 
-            // COLCHONETA
+            // PESA RUSA
 
             EquipmentInfo(
 
                 equipment =
-                    ExerciseEquipment.MAT,
+                    ExerciseMaterial.KETTLEBELL,
+
+                category =
+                    EquipmentCategory.FREE_WEIGHT,
+
+                description =
+                    "Peso con asa que facilita movimientos funcionales de fuerza y estabilidad.",
+
+                characteristics = listOf(
+
+                    "Asa integrada para un agarre cómodo",
+
+                    "Forma compacta y resistente",
+
+                    "Adecuada para movimientos funcionales"
+                ),
+
+                safetyNote =
+                    "Comprueba que el asa esté firme y evita soltar la pesa desde una altura que pueda dañarla o causar lesiones.",
+
+                careNote =
+                    "Limpia la pesa con un paño y guárdala en una superficie estable."
+            ),
+
+            // BANDAS
+
+            EquipmentInfo(
+
+                equipment =
+                    ExerciseMaterial.BANDS,
 
                 category =
                     EquipmentCategory.ACCESSORY,
 
                 description =
-                    "Accesorio que proporciona una superficie acolchada entre el cuerpo y el suelo.",
+                    "Bandas elásticas que ofrecen resistencia ajustable para actividades de fuerza y movilidad.",
 
                 characteristics = listOf(
 
-                    "Superficie acolchada",
+                    "Resistencia ajustable según la banda",
 
-                    "Material flexible",
+                    "Ligeras y portables",
 
-                    "Fácil almacenamiento"
+                    "Permiten distintos puntos de anclaje"
                 ),
 
                 safetyNote =
-                    "Evita utilizarla si presenta daños o se desliza sobre la superficie.",
+                    "Revisa que la banda no tenga cortes ni desgastes y anclaje correctamente antes de tensarla.",
 
                 careNote =
-                    "Límpiala siguiendo las indicaciones del fabricante y guárdala cuando esté seca."
+                    "Guárdala en un lugar fresco y seco, lejos de objetos cortantes y de la luz solar directa."
+            ),
+
+            // BARRA DE DOMINADAS
+
+            EquipmentInfo(
+
+                equipment =
+                    ExerciseMaterial.PULL_UP_BAR,
+
+                category =
+                    EquipmentCategory.FIXED_SUPPORT,
+
+                description =
+                    "Barra fija o instalada en una estructura segura que permite realizar dominadas y ejercicios de tracción.",
+
+                characteristics = listOf(
+
+                    "Soporte fijo y estable",
+
+                    "Agarre firme para ambas manos",
+
+                    "Requiere instalación segura"
+                ),
+
+                safetyNote =
+                    "Verifica que la barra esté correctamente instalada y soporte tu peso antes de colgarte.",
+
+                careNote =
+                    "Revisa periódicamente los anclajes y mantén la barra limpia y seca."
             )
         )
 
@@ -105,7 +165,7 @@ object EquipmentCatalog {
     }
 
     fun getByEquipment(
-        equipment: ExerciseEquipment
+        equipment: ExerciseMaterial
     ): EquipmentInfo? {
 
         return materials.firstOrNull { info ->

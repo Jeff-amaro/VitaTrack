@@ -88,38 +88,38 @@ class EquipmentViewModelTest {
         assertFalse(state.hasError)
 
         assertEquals(
-            3,
+            5,
             state.totalMaterials
         )
 
         assertEquals(
-            3,
+            5,
             state.filteredCount
         )
 
         assertEquals(
-            6,
+            7,
             state.getRelatedCount(
-                ExerciseEquipment.WALL
+                ExerciseMaterial.DUMBBELLS
             )
         )
 
         assertEquals(
-            3,
+            4,
             state.getRelatedCount(
-                ExerciseEquipment.CHAIR
+                ExerciseMaterial.BARBELL
             )
         )
 
         assertEquals(
-            0,
+            1,
             state.getRelatedCount(
-                ExerciseEquipment.MAT
+                ExerciseMaterial.PULL_UP_BAR
             )
         )
 
         assertEquals(
-            6,
+            10,
             state.withoutEquipmentCount
         )
 
@@ -134,11 +134,11 @@ class EquipmentViewModelTest {
         onMainThread {
 
             viewModel.onSearchChange(
-                "SÍLLA"
+                "MANCUERNA"
             )
 
             viewModel.onCategoryChange(
-                EquipmentCategory.HOUSEHOLD
+                EquipmentCategory.FREE_WEIGHT
             )
         }
 
@@ -153,7 +153,7 @@ class EquipmentViewModelTest {
         onMainThread {
 
             viewModel.openEquipment(
-                ExerciseEquipment.CHAIR
+                ExerciseMaterial.DUMBBELLS
             )
         }
 
@@ -163,12 +163,12 @@ class EquipmentViewModelTest {
         assertTrue(detail.isDetailOpen)
 
         assertEquals(
-            ExerciseEquipment.CHAIR,
+            ExerciseMaterial.DUMBBELLS,
             detail.selectedEquipment
         )
 
         assertEquals(
-            3,
+            7,
             detail.relatedExerciseCount
         )
 
@@ -185,12 +185,12 @@ class EquipmentViewModelTest {
         )
 
         assertEquals(
-            "SÍLLA",
+            "MANCUERNA",
             returned.searchQuery
         )
 
         assertEquals(
-            EquipmentCategory.HOUSEHOLD,
+            EquipmentCategory.FREE_WEIGHT,
             returned.selectedCategory
         )
 
@@ -212,20 +212,20 @@ class EquipmentViewModelTest {
         )
 
         assertEquals(
-            3,
+            5,
             cleared.filteredCount
         )
     }
 
     @Test
-    fun viewModel_handlesEquipmentWithoutReferences() {
+    fun viewModel_handlesMaterialWithFewReferences() {
 
         createViewModel()
 
         onMainThread {
 
             viewModel.openEquipment(
-                ExerciseEquipment.MAT
+                ExerciseMaterial.PULL_UP_BAR
             )
         }
 
@@ -235,20 +235,20 @@ class EquipmentViewModelTest {
         assertTrue(state.isDetailOpen)
 
         assertEquals(
-            "Colchoneta",
+            "Barra de dominadas",
             state.selectedEquipmentInfo?.title
         )
 
-        assertTrue(
+        assertFalse(
             state.isRelatedExercisesEmpty
         )
 
-        assertFalse(
+        assertTrue(
             state.hasRelatedExercises
         )
 
         assertEquals(
-            0,
+            1,
             state.relatedExerciseCount
         )
 
@@ -263,7 +263,7 @@ class EquipmentViewModelTest {
         onMainThread {
 
             viewModel.openEquipment(
-                ExerciseEquipment.WALL
+                ExerciseMaterial.DUMBBELLS
             )
 
             viewModel.openWithoutEquipment()
@@ -285,35 +285,36 @@ class EquipmentViewModelTest {
         )
 
         assertEquals(
-            6,
+            10,
             withoutEquipment.relatedExerciseCount
         )
 
         assertTrue(
             withoutEquipment.relatedExercises.all {
-                it.equipment.isEmpty()
+                it.material == ExerciseMaterial.NONE &&
+                        !it.requiresEquipment
             }
         )
 
         onMainThread {
 
             viewModel.openEquipment(
-                ExerciseEquipment.CHAIR
+                ExerciseMaterial.BARBELL
             )
         }
 
-        val chair =
+        val barbell =
             viewModel.uiState.value
 
-        assertTrue(chair.isDetailOpen)
+        assertTrue(barbell.isDetailOpen)
 
         assertFalse(
-            chair.isWithoutEquipmentOpen
+            barbell.isWithoutEquipmentOpen
         )
 
         assertEquals(
-            3,
-            chair.relatedExerciseCount
+            4,
+            barbell.relatedExerciseCount
         )
 
         onMainThread {
@@ -365,7 +366,7 @@ class EquipmentViewModelTest {
         onMainThread {
 
             viewModel.openEquipment(
-                ExerciseEquipment.WALL
+                ExerciseMaterial.DUMBBELLS
             )
         }
 
@@ -438,11 +439,11 @@ class EquipmentViewModelTest {
         onMainThread {
 
             viewModel.onSearchChange(
-                "Pared"
+                "Mancuerna"
             )
 
             viewModel.openEquipment(
-                ExerciseEquipment.WALL
+                ExerciseMaterial.DUMBBELLS
             )
         }
 
@@ -464,12 +465,12 @@ class EquipmentViewModelTest {
         assertFalse(recovered.hasError)
 
         assertEquals(
-            3,
+            5,
             recovered.totalMaterials
         )
 
         assertEquals(
-            "Pared",
+            "Mancuerna",
             recovered.searchQuery
         )
 

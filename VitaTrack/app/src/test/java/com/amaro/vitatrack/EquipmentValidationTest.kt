@@ -20,15 +20,19 @@ class EquipmentValidationTest {
         )
 
     @Test
-    fun catalog_containsAllEquipmentAndCategories() {
+    fun catalog_containsAllMaterialsAndCategories() {
 
         val materials =
             repository.getAll()
 
-        assertEquals(3, materials.size)
+        assertEquals(5, materials.size)
 
         assertEquals(
-            ExerciseEquipment.entries.toSet(),
+            ExerciseMaterial.entries
+                .filterNot {
+                    it == ExerciseMaterial.NONE
+                }
+                .toSet(),
             materials.map {
                 it.equipment
             }.toSet()
@@ -39,11 +43,14 @@ class EquipmentValidationTest {
             val filtered =
                 repository.getByCategory(category)
 
-            assertEquals(1, filtered.size)
+            assertTrue(
+                filtered.isNotEmpty()
+            )
 
-            assertEquals(
-                category,
-                filtered.first().category
+            assertTrue(
+                filtered.all {
+                    it.category == category
+                }
             )
         }
 
@@ -65,7 +72,17 @@ class EquipmentValidationTest {
                 info.category.label,
                 info.categoryLabel
             )
+
+            assertTrue(
+                info.characteristicCount > 0
+            )
         }
+
+        assertNull(
+            repository.getByEquipment(
+                ExerciseMaterial.NONE
+            )
+        )
     }
 
     @Test
@@ -73,7 +90,7 @@ class EquipmentValidationTest {
 
         val info = requireNotNull(
             repository.getByEquipment(
-                ExerciseEquipment.WALL
+                ExerciseMaterial.DUMBBELLS
             )
         )
 
@@ -95,7 +112,7 @@ class EquipmentValidationTest {
 
         val info = requireNotNull(
             repository.getByEquipment(
-                ExerciseEquipment.CHAIR
+                ExerciseMaterial.DUMBBELLS
             )
         )
 
@@ -122,8 +139,8 @@ class EquipmentValidationTest {
 
             info.copy(
                 characteristics = listOf(
-                    "Estructura firme",
-                    "Estructura firme"
+                    "Peso ligero y fácil de sujetar",
+                    "Peso ligero y fácil de sujetar"
                 )
             )
         }
@@ -135,11 +152,11 @@ class EquipmentValidationTest {
         val exercises =
             exerciseRepository.getAll()
 
-        ExerciseEquipment.entries.forEach { equipment ->
+        ExerciseMaterial.entries.forEach { equipment ->
 
             val expected =
                 exercises.filter {
-                    equipment in it.equipment
+                    it.material == equipment
                 }.map {
                     it.id
                 }.toSet()
@@ -174,23 +191,44 @@ class EquipmentValidationTest {
         }
 
         assertEquals(
-            6,
+            10,
             repository.getRelatedExerciseCount(
-                ExerciseEquipment.WALL
+                ExerciseMaterial.NONE
             )
         )
 
         assertEquals(
-            3,
+            7,
             repository.getRelatedExerciseCount(
-                ExerciseEquipment.CHAIR
+                ExerciseMaterial.DUMBBELLS
             )
         )
 
         assertEquals(
-            0,
+            4,
             repository.getRelatedExerciseCount(
-                ExerciseEquipment.MAT
+                ExerciseMaterial.BARBELL
+            )
+        )
+
+        assertEquals(
+            2,
+            repository.getRelatedExerciseCount(
+                ExerciseMaterial.BANDS
+            )
+        )
+
+        assertEquals(
+            1,
+            repository.getRelatedExerciseCount(
+                ExerciseMaterial.KETTLEBELL
+            )
+        )
+
+        assertEquals(
+            1,
+            repository.getRelatedExerciseCount(
+                ExerciseMaterial.PULL_UP_BAR
             )
         )
 
@@ -198,19 +236,20 @@ class EquipmentValidationTest {
             repository.getExercisesWithoutEquipment()
 
         assertEquals(
-            6,
+            10,
             withoutEquipment.size
         )
 
         assertTrue(
             withoutEquipment.all {
-                it.equipment.isEmpty()
+                it.material == ExerciseMaterial.NONE &&
+                        !it.requiresEquipment
             }
         )
 
         assertEquals(
             exercises.filter {
-                it.equipment.isEmpty()
+                it.material == ExerciseMaterial.NONE
             }.map {
                 it.id
             }.toSet(),
@@ -223,15 +262,15 @@ class EquipmentValidationTest {
     @Test
     fun repository_removesDuplicateReferences() {
 
-        val wallExercise = requireNotNull(
+        val dumbbellExercise = requireNotNull(
             exerciseRepository.getById(
-                "strength_001"
+                "dumbbell_bicep_curl"
             )
         )
 
         val noEquipmentExercise = requireNotNull(
             exerciseRepository.getById(
-                "cardio_001"
+                "pushups"
             )
         )
 
@@ -243,8 +282,8 @@ class EquipmentValidationTest {
                         List<Exercise> {
 
                     return listOf(
-                        wallExercise,
-                        wallExercise,
+                        dumbbellExercise,
+                        dumbbellExercise,
                         noEquipmentExercise,
                         noEquipmentExercise
                     )
@@ -257,17 +296,17 @@ class EquipmentValidationTest {
             )
 
         assertEquals(
-            listOf("strength_001"),
+            listOf("dumbbell_bicep_curl"),
             fakeEquipmentRepository
                 .getRelatedExercises(
-                    ExerciseEquipment.WALL
+                    ExerciseMaterial.DUMBBELLS
                 ).map {
                     it.id
                 }
         )
 
         assertEquals(
-            listOf("cardio_001"),
+            listOf("pushups"),
             fakeEquipmentRepository
                 .getExercisesWithoutEquipment()
                 .map {
@@ -283,7 +322,7 @@ class EquipmentValidationTest {
             createReadyState()
 
         assertEquals(
-            3,
+            5,
             state.filteredCount
         )
 
@@ -292,7 +331,7 @@ class EquipmentValidationTest {
         )
 
         val search = state.copy(
-            searchQuery = "  SÍLLA  "
+            searchQuery = "  MANCUERNA  "
         )
 
         assertEquals(
@@ -301,14 +340,14 @@ class EquipmentValidationTest {
         )
 
         assertEquals(
-            ExerciseEquipment.CHAIR,
+            ExerciseMaterial.DUMBBELLS,
             search.filteredMaterials
                 .first().equipment
         )
 
         val matching = search.copy(
             selectedCategory =
-                EquipmentCategory.HOUSEHOLD
+                EquipmentCategory.FREE_WEIGHT
         )
 
         assertEquals(
@@ -340,44 +379,41 @@ class EquipmentValidationTest {
         val state =
             createReadyState()
 
-        val wall = state.copy(
+        val dumbbells = state.copy(
             selectedEquipment =
-                ExerciseEquipment.WALL
+                ExerciseMaterial.DUMBBELLS
         )
 
-        assertTrue(wall.isDetailOpen)
+        assertTrue(dumbbells.isDetailOpen)
 
         assertEquals(
-            "Pared",
-            wall.selectedEquipmentInfo?.title
+            "Mancuernas",
+            dumbbells.selectedEquipmentInfo?.title
         )
 
         assertEquals(
-            6,
-            wall.relatedExerciseCount
+            7,
+            dumbbells.relatedExerciseCount
         )
 
         assertNotNull(
-            wall.findRelatedExercise(
-                "strength_001"
+            dumbbells.findRelatedExercise(
+                "dumbbell_bicep_curl"
             )
         )
 
         assertNull(
-            wall.findRelatedExercise(
+            dumbbells.findRelatedExercise(
                 "unknown"
             )
         )
 
-        val mat = state.copy(
-            selectedEquipment =
-                ExerciseEquipment.MAT
+        val emptyRelated = dumbbells.copy(
+            exercisesByEquipment = emptyMap()
         )
 
-        assertTrue(mat.isDetailOpen)
-
         assertTrue(
-            mat.isRelatedExercisesEmpty
+            emptyRelated.isRelatedExercisesEmpty
         )
 
         val withoutEquipment = state.copy(
@@ -393,13 +429,14 @@ class EquipmentValidationTest {
         )
 
         assertEquals(
-            6,
+            10,
             withoutEquipment.relatedExerciseCount
         )
 
         assertTrue(
             withoutEquipment.relatedExercises.all {
-                !it.requiresEquipment
+                it.material == ExerciseMaterial.NONE &&
+                        !it.requiresEquipment
             }
         )
     }
@@ -429,7 +466,7 @@ class EquipmentValidationTest {
         val error = createReadyState().copy(
             loadError = "Error simulado",
             selectedEquipment =
-                ExerciseEquipment.WALL
+                ExerciseMaterial.DUMBBELLS
         )
 
         assertTrue(error.hasError)

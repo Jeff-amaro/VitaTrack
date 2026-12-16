@@ -2,24 +2,31 @@ package com.amaro.vitatrack.feature.library
 
 import com.amaro.vitatrack.domain.model.Exercise
 import com.amaro.vitatrack.domain.model.ExerciseCategory
-import com.amaro.vitatrack.domain.model.ExerciseEquipment
+import com.amaro.vitatrack.domain.model.ExerciseMaterial
 import java.text.Normalizer
 import java.util.Locale
 
 enum class LibraryEquipmentFilter(
     val label: String,
-    val equipment: ExerciseEquipment? = null
+    val material: ExerciseMaterial? = null
 ) {
 
     ALL("Todos los materiales"),
 
-    NONE("Sin equipo"),
+    NONE("Sin equipo", ExerciseMaterial.NONE),
 
-    WALL("Pared", ExerciseEquipment.WALL),
+    DUMBBELLS("Mancuernas", ExerciseMaterial.DUMBBELLS),
 
-    CHAIR("Silla estable", ExerciseEquipment.CHAIR),
+    BARBELL("Barra", ExerciseMaterial.BARBELL),
 
-    MAT("Colchoneta", ExerciseEquipment.MAT)
+    BANDS("Bandas", ExerciseMaterial.BANDS),
+
+    KETTLEBELL("Pesa rusa", ExerciseMaterial.KETTLEBELL),
+
+    PULL_UP_BAR(
+        "Barra de dominadas",
+        ExerciseMaterial.PULL_UP_BAR
+    )
 }
 
 data class LibraryUiState(
@@ -103,12 +110,9 @@ data class LibraryUiState(
                         LibraryEquipmentFilter.ALL ->
                             true
 
-                        LibraryEquipmentFilter.NONE ->
-                            exercise.equipment.isEmpty()
-
                         else ->
-                            selectedEquipment.equipment?.let {
-                                it in exercise.equipment
+                            selectedEquipment.material?.let {
+                                it == exercise.material
                             } ?: false
                     }
 

@@ -4,16 +4,16 @@ enum class EquipmentCategory(
     val label: String
 ) {
 
-    FIXED_SUPPORT("Apoyo fijo"),
+    FREE_WEIGHT("Peso libre"),
 
-    HOUSEHOLD("Material doméstico"),
+    ACCESSORY("Accesorio"),
 
-    ACCESSORY("Accesorio")
+    FIXED_SUPPORT("Apoyo fijo")
 }
 
 data class EquipmentInfo(
 
-    val equipment: ExerciseEquipment,
+    val equipment: ExerciseMaterial,
 
     val category: EquipmentCategory,
 

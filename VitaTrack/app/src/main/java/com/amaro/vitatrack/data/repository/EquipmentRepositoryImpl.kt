@@ -4,7 +4,7 @@ import com.amaro.vitatrack.data.local.catalog.EquipmentCatalog
 import com.amaro.vitatrack.domain.model.EquipmentCategory
 import com.amaro.vitatrack.domain.model.EquipmentInfo
 import com.amaro.vitatrack.domain.model.Exercise
-import com.amaro.vitatrack.domain.model.ExerciseEquipment
+import com.amaro.vitatrack.domain.model.ExerciseMaterial
 import com.amaro.vitatrack.domain.repository.EquipmentRepository
 import com.amaro.vitatrack.domain.repository.ExerciseRepository
 
@@ -22,7 +22,7 @@ class EquipmentRepositoryImpl(
     }
 
     override fun getByEquipment(
-        equipment: ExerciseEquipment
+        equipment: ExerciseMaterial
     ): EquipmentInfo? {
 
         return EquipmentCatalog.getByEquipment(
@@ -40,14 +40,14 @@ class EquipmentRepositoryImpl(
     }
 
     override fun getRelatedExercises(
-        equipment: ExerciseEquipment
+        equipment: ExerciseMaterial
     ): List<Exercise> {
 
         return exerciseRepository.getAll()
 
             .filter { exercise ->
 
-                equipment in exercise.equipment
+                exercise.material == equipment
             }
 
             .distinctBy { exercise ->
@@ -83,7 +83,7 @@ class EquipmentRepositoryImpl(
     }
 
     override fun getRelatedExerciseCount(
-        equipment: ExerciseEquipment
+        equipment: ExerciseMaterial
     ): Int {
 
         return getRelatedExercises(

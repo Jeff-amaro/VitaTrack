@@ -6,17 +6,17 @@ data class Exercise(
 
     val name: String,
 
-    val category: ExerciseCategory,
+    val material: ExerciseMaterial,
+
+    val muscleGroup: MuscleGroup,
+
+    val level: ExerciseLevel,
 
     val description: String,
 
-    val equipment: Set<ExerciseEquipment> =
-        emptySet(),
+    val steps: List<String>,
 
-    val bodyRegions: Set<BodyRegion> =
-        emptySet(),
-
-    val safetyNote: String = ""
+    val safetyNote: String
 
 ) {
 
@@ -33,20 +33,43 @@ data class Exercise(
         require(description.isNotBlank()) {
             "La descripcion del ejercicio es obligatoria"
         }
+
+        require(
+            steps.isNotEmpty() &&
+                    steps.all { step ->
+                        step.isNotBlank()
+                    }
+        ) {
+            "Los pasos del ejercicio son obligatorios"
+        }
+
+        require(safetyNote.isNotBlank()) {
+            "La nota de seguridad del ejercicio es obligatoria"
+        }
     }
 
-    val requiresEquipment: Boolean
-        get() = equipment.isNotEmpty()
+    val category: ExerciseCategory
+        get() = if (muscleGroup == MuscleGroup.FULL_BODY) {
 
-    val equipmentLabel: String
-        get() = if (equipment.isEmpty()) {
-
-            "Sin equipo"
+            ExerciseCategory.CARDIO
 
         } else {
 
-            equipment.joinToString(", ") {
-                it.label
-            }
+            ExerciseCategory.STRENGTH
         }
+
+    val bodyRegions: Set<BodyRegion>
+        get() = muscleGroup.bodyRegions
+
+    val requiresEquipment: Boolean
+        get() = material != ExerciseMaterial.NONE
+
+    val equipmentLabel: String
+        get() = material.label
+
+    val initialImageName: String
+        get() = "ex_${id}_1"
+
+    val finalImageName: String
+        get() = "ex_${id}_2"
 }

@@ -3,7 +3,7 @@ package com.amaro.vitatrack.feature.equipment
 import com.amaro.vitatrack.domain.model.EquipmentCategory
 import com.amaro.vitatrack.domain.model.EquipmentInfo
 import com.amaro.vitatrack.domain.model.Exercise
-import com.amaro.vitatrack.domain.model.ExerciseEquipment
+import com.amaro.vitatrack.domain.model.ExerciseMaterial
 import java.text.Normalizer
 import java.util.Locale
 
@@ -13,7 +13,7 @@ data class EquipmentUiState(
         emptyList(),
 
     val exercisesByEquipment:
-    Map<ExerciseEquipment, List<Exercise>> =
+    Map<ExerciseMaterial, List<Exercise>> =
         emptyMap(),
 
     val exercisesWithoutEquipment:
@@ -25,7 +25,7 @@ data class EquipmentUiState(
     EquipmentCategory? = null,
 
     val selectedEquipment:
-    ExerciseEquipment? = null,
+    ExerciseMaterial? = null,
 
     val showWithoutEquipment:
     Boolean = false,
@@ -172,7 +172,7 @@ data class EquipmentUiState(
     }
 
     fun getRelatedCount(
-        equipment: ExerciseEquipment
+        equipment: ExerciseMaterial
     ): Int {
 
         if (!isReady) {
