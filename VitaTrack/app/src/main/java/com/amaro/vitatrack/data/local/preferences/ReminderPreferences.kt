@@ -41,6 +41,11 @@ class ReminderPreferences(
             intPreferencesKey(
                 "reminder_minute"
             )
+
+        private val WEIGHT_REMINDER_ENABLED =
+            booleanPreferencesKey(
+                "weight_reminder_enabled"
+            )
     }
 
     fun observeSettings():
@@ -60,6 +65,10 @@ class ReminderPreferences(
                 preferences[REMINDER_MINUTE]
                     ?: ReminderSettings.DEFAULT_MINUTE
 
+            val weightReminderEnabled =
+                preferences[WEIGHT_REMINDER_ENABLED]
+                    ?: false
+
             if (
                 ReminderValidator.isValid(
                     hour,
@@ -73,12 +82,19 @@ class ReminderPreferences(
 
                     hour = hour,
 
-                    minute = minute
+                    minute = minute,
+
+                    weightReminderEnabled =
+                        weightReminderEnabled
                 )
 
             } else {
 
-                ReminderSettings.default()
+                ReminderSettings
+                    .default()
+                    .withWeightReminderEnabled(
+                        weightReminderEnabled
+                    )
             }
 
         }.distinctUntilChanged()
@@ -98,6 +114,9 @@ class ReminderPreferences(
 
             preferences[REMINDER_MINUTE] =
                 settings.minute
+
+            preferences[WEIGHT_REMINDER_ENABLED] =
+                settings.weightReminderEnabled
         }
     }
 
@@ -115,6 +134,10 @@ class ReminderPreferences(
 
             preferences.remove(
                 REMINDER_MINUTE
+            )
+
+            preferences.remove(
+                WEIGHT_REMINDER_ENABLED
             )
         }
     }

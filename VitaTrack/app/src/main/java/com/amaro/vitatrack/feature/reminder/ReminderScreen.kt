@@ -46,6 +46,7 @@ import com.amaro.vitatrack.ui.theme.VitaTrackTheme
 fun ReminderScreen(
     uiState: ReminderUiState,
     onEnabledChange: (Boolean) -> Unit,
+    onWeightReminderChange: (Boolean) -> Unit = {},
     onSelectTime: () -> Unit,
     onRequestPermission: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -161,6 +162,12 @@ fun ReminderScreen(
                     onEnabledChange = onEnabledChange
                 )
 
+                ReminderWeightToggleCard(
+                    uiState = uiState,
+                    onCheckedChange =
+                        onWeightReminderChange
+                )
+
                 VitaOutlinedButton(
                     text = "Seleccionar hora",
                     onClick = onSelectTime,
@@ -185,7 +192,10 @@ fun ReminderScreen(
                 }
 
                 if (uiState.draftEnabled ||
-                    uiState.settings.enabled
+                    uiState.settings.enabled ||
+                    uiState.draftWeightReminderEnabled ||
+                    uiState.settings
+                        .weightReminderEnabled
                 ) {
                     ReminderNotificationsCard(
                         uiState = uiState,
@@ -366,6 +376,52 @@ private fun ReminderToggleCard(
                 onCheckedChange = onEnabledChange,
                 enabled = uiState.canEdit,
                 leadingIcon = VitaIcons.Clock
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReminderWeightToggleCard(
+    uiState: ReminderUiState,
+    onCheckedChange: (Boolean) -> Unit
+) {
+
+    val colors = VitaTheme.colors
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(
+            VitaDimensions.radiusLarge
+        ),
+        color = colors.card,
+        border = BorderStroke(
+            VitaDimensions.hairline,
+            colors.line
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = VitaDimensions.spaceMedium,
+                vertical = VitaDimensions.spaceSmall
+            )
+        ) {
+            VitaSwitchRow(
+                title = "Aviso semanal de peso",
+                subtitle =
+                    if (uiState.draftWeightReminderEnabled) {
+
+                        "Domingos a las 19:00"
+
+                    } else {
+
+                        "Desactivado"
+                    },
+                checked =
+                    uiState.draftWeightReminderEnabled,
+                onCheckedChange = onCheckedChange,
+                enabled = uiState.canEdit,
+                leadingIcon = VitaIcons.Scale
             )
         }
     }
@@ -574,6 +630,22 @@ private fun ReminderSavedCard(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+
+            Text(
+                text = if (
+                    uiState.settings
+                        .weightReminderEnabled
+                ) {
+
+                    "Aviso semanal de peso: domingos a las 19:00."
+
+                } else {
+
+                    "Aviso semanal de peso: desactivado."
+                },
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
@@ -702,6 +774,7 @@ private fun ReminderPreview(
                     isLoading = false
                 ),
                 onEnabledChange = {},
+                onWeightReminderChange = {},
                 onSelectTime = {},
                 onRequestPermission = {},
                 onOpenSettings = {},

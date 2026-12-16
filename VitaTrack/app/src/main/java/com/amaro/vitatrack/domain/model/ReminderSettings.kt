@@ -9,7 +9,9 @@ data class ReminderSettings(
 
     val hour: Int = DEFAULT_HOUR,
 
-    val minute: Int = DEFAULT_MINUTE
+    val minute: Int = DEFAULT_MINUTE,
+
+    val weightReminderEnabled: Boolean = false
 
 ) {
 
@@ -67,11 +69,24 @@ data class ReminderSettings(
         )
     }
 
+    fun withWeightReminderEnabled(
+        enabled: Boolean
+    ): ReminderSettings {
+
+        return copy(
+            weightReminderEnabled = enabled
+        )
+    }
+
     companion object {
 
         const val DEFAULT_HOUR = 19
 
         const val DEFAULT_MINUTE = 0
+
+        const val WEIGHT_REMINDER_HOUR = 19
+
+        const val WEIGHT_REMINDER_MINUTE = 0
 
         fun default(): ReminderSettings {
 

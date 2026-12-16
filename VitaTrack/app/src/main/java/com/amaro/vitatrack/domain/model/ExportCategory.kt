@@ -17,7 +17,12 @@ enum class ExportCategory(
 
     WELLBEING(
         label = "Bienestar",
-        description = "Registros personales de ánimo y descanso."
+        description = "Registros personales de \u00e1nimo y descanso."
+    ),
+
+    WEIGHT(
+        label = "Peso",
+        description = "Registros personales de peso corporal."
     ),
 
     ROUTINES(

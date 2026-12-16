@@ -68,6 +68,10 @@ class DataManagementRepositoryTest {
                 WellbeingRepositoryImpl(
                     database.wellbeingDao()
                 ),
+            weightRepository =
+                WeightRepositoryImpl(
+                    database.weightRecordDao()
+                ),
             routineRepository =
                 RoutineRepositoryImpl(
                     database.routineDao(),

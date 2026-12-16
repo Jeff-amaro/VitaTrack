@@ -120,7 +120,10 @@ class ReminderViewModel(
                     settings.hour,
 
                 draftMinute =
-                    settings.minute
+                    settings.minute,
+
+                draftWeightReminderEnabled =
+                    settings.weightReminderEnabled
             )
         }
     }
@@ -223,6 +226,25 @@ class ReminderViewModel(
         }
     }
 
+    fun onWeightReminderChange(
+        enabled: Boolean
+    ) {
+
+        if (!_uiState.value.canEdit) {
+
+            return
+        }
+
+        _uiState.update {
+
+            it.copy(
+                draftWeightReminderEnabled = enabled,
+                actionError = null,
+                successMessage = null
+            )
+        }
+    }
+
     fun onTimeChange(
         hour: Int,
         minute: Int
@@ -267,6 +289,9 @@ class ReminderViewModel(
 
                 draftMinute =
                     state.settings.minute,
+
+                draftWeightReminderEnabled =
+                    state.settings.weightReminderEnabled,
 
                 actionError = null,
 
@@ -315,7 +340,10 @@ class ReminderViewModel(
                     state.draftHour,
 
                 minute =
-                    state.draftMinute
+                    state.draftMinute,
+
+                weightReminderEnabled =
+                    state.draftWeightReminderEnabled
             )
 
         _uiState.update {
@@ -337,7 +365,10 @@ class ReminderViewModel(
                 ReminderScheduler.operationMutex
                     .withLock {
 
-                        if (updatedSettings.enabled) {
+                        if (updatedSettings.enabled ||
+                            updatedSettings
+                                .weightReminderEnabled
+                        ) {
 
                             refreshNotificationStatus()
 
@@ -351,7 +382,7 @@ class ReminderViewModel(
                                     it.copy(
 
                                         actionError =
-                                            "Las notificaciones no están disponibles."
+                                            "Las notificaciones no est\u00e1n disponibles."
                                     )
                                 }
 
@@ -384,7 +415,9 @@ class ReminderViewModel(
 
                                     successMessage =
                                         if (
-                                            updatedSettings.enabled
+                                            updatedSettings.enabled ||
+                                            updatedSettings
+                                                .weightReminderEnabled
                                         ) {
 
                                             "Recordatorio guardado y programado."

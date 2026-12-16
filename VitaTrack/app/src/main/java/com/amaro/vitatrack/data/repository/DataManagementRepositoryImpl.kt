@@ -39,6 +39,9 @@ class DataManagementRepositoryImpl(
             wellbeingCount =
                 dao.countWellbeing(),
 
+            weightCount =
+                dao.countWeight(),
+
             routineCount =
                 dao.countRoutines()
         )
@@ -111,6 +114,18 @@ class DataManagementRepositoryImpl(
                     0
                 }
 
+            val deletedWeight =
+                if (
+                    ExportCategory.WEIGHT in categories
+                ) {
+
+                    dao.deleteWeight()
+
+                } else {
+
+                    0
+                }
+
             val deletedRoutines =
                 if (
                     ExportCategory.ROUTINES in categories
@@ -133,6 +148,9 @@ class DataManagementRepositoryImpl(
 
                 wellbeingCount =
                     deletedWellbeing,
+
+                weightCount =
+                    deletedWeight,
 
                 routineCount =
                     deletedRoutines

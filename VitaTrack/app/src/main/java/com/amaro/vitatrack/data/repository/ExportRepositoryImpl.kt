@@ -6,11 +6,13 @@ import com.amaro.vitatrack.domain.model.ExportRequest
 import com.amaro.vitatrack.domain.model.ExportRoutine
 import com.amaro.vitatrack.domain.model.ExportSession
 import com.amaro.vitatrack.domain.model.ExportSnapshot
+import com.amaro.vitatrack.domain.model.ExportWeight
 import com.amaro.vitatrack.domain.model.ExportWellbeing
 import com.amaro.vitatrack.domain.repository.ActivityRepository
 import com.amaro.vitatrack.domain.repository.ExportRepository
 import com.amaro.vitatrack.domain.repository.RoutineRepository
 import com.amaro.vitatrack.domain.repository.SessionRepository
+import com.amaro.vitatrack.domain.repository.WeightRepository
 import com.amaro.vitatrack.domain.repository.WellbeingRepository
 import kotlinx.coroutines.flow.first
 
@@ -24,6 +26,9 @@ class ExportRepositoryImpl(
 
     private val wellbeingRepository:
     WellbeingRepository,
+
+    private val weightRepository:
+    WeightRepository,
 
     private val routineRepository:
     RoutineRepository,
@@ -92,6 +97,20 @@ class ExportRepositoryImpl(
                 emptyList()
             }
 
+        val weights =
+            if (
+                selectedRequest.isSelected(
+                    ExportCategory.WEIGHT
+                )
+            ) {
+
+                collectWeight(includeNotes)
+
+            } else {
+
+                emptyList()
+            }
+
         val routines =
             if (
                 selectedRequest.isSelected(
@@ -117,6 +136,8 @@ class ExportRepositoryImpl(
             sessions = sessions,
 
             wellbeing = wellbeing,
+
+            weights = weights,
 
             routines = routines
         )
@@ -234,6 +255,40 @@ class ExportRepositoryImpl(
             }
             .sortedWith(
                 compareByDescending<ExportWellbeing> {
+                    it.recordedAtMillis
+                }.thenByDescending {
+                    it.id
+                }
+            )
+    }
+
+    private suspend fun collectWeight(
+        includeNotes: Boolean
+    ): List<ExportWeight> {
+
+        return weightRepository
+            .observeAll()
+            .first()
+            .map { record ->
+
+                ExportWeight(
+
+                    id = record.id,
+
+                    weightKg = record.weightKg,
+
+                    recordedAtMillis =
+                        record.recordedAtMillis,
+
+                    notes = if (includeNotes) {
+                        record.notes
+                    } else {
+                        null
+                    }
+                )
+            }
+            .sortedWith(
+                compareByDescending<ExportWeight> {
                     it.recordedAtMillis
                 }.thenByDescending {
                     it.id

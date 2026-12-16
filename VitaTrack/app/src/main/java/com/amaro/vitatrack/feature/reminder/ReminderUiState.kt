@@ -18,6 +18,9 @@ data class ReminderUiState(
     val draftMinute: Int =
         ReminderSettings.DEFAULT_MINUTE,
 
+    val draftWeightReminderEnabled: Boolean =
+        false,
+
     val notificationStatus:
     ReminderNotificationStatus? = null,
 
@@ -51,7 +54,9 @@ data class ReminderUiState(
     val hasChanges: Boolean
         get() = draftEnabled != settings.enabled ||
                 draftHour != settings.hour ||
-                draftMinute != settings.minute
+                draftMinute != settings.minute ||
+                draftWeightReminderEnabled !=
+                settings.weightReminderEnabled
 
     val timeError: String?
         get() = ReminderValidator.validateTime(
@@ -116,7 +121,10 @@ data class ReminderUiState(
                 hasChanges &&
                 timeError == null &&
                 (
-                        !draftEnabled ||
+                        (
+                                !draftEnabled &&
+                                        !draftWeightReminderEnabled
+                                ) ||
                                 notificationsAvailable
                         )
 

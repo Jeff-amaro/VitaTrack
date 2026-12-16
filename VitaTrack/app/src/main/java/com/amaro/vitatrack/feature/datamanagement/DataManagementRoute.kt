@@ -24,6 +24,7 @@ import com.amaro.vitatrack.data.repository.ExerciseRepositoryImpl
 import com.amaro.vitatrack.data.repository.ExportRepositoryImpl
 import com.amaro.vitatrack.data.repository.RoutineRepositoryImpl
 import com.amaro.vitatrack.data.repository.SessionRepositoryImpl
+import com.amaro.vitatrack.data.repository.WeightRepositoryImpl
 import com.amaro.vitatrack.data.repository.WellbeingRepositoryImpl
 import java.io.IOException
 
@@ -57,6 +58,10 @@ fun DataManagementRoute(
             wellbeingRepository =
                 WellbeingRepositoryImpl(
                     database.wellbeingDao()
+                ),
+            weightRepository =
+                WeightRepositoryImpl(
+                    database.weightRecordDao()
                 ),
             routineRepository =
                 RoutineRepositoryImpl(

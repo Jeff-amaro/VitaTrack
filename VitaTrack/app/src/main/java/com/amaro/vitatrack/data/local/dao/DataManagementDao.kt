@@ -24,6 +24,11 @@ interface DataManagementDao {
     suspend fun countWellbeing(): Int
 
     @Query(
+        "SELECT COUNT(*) FROM weight_records"
+    )
+    suspend fun countWeight(): Int
+
+    @Query(
         "SELECT COUNT(*) FROM exercise_routines"
     )
     suspend fun countRoutines(): Int
@@ -44,6 +49,11 @@ interface DataManagementDao {
         "DELETE FROM wellbeing_records"
     )
     suspend fun deleteWellbeing(): Int
+
+    @Query(
+        "DELETE FROM weight_records"
+    )
+    suspend fun deleteWeight(): Int
 
     @Query(
         "DELETE FROM exercise_routines"

@@ -214,6 +214,49 @@ object JsonExportGenerator {
 
         if (
             snapshot.request.isSelected(
+                ExportCategory.WEIGHT
+            )
+        ) {
+
+            val weights = JSONArray()
+
+            snapshot.weights.forEach { record ->
+
+                weights.put(
+                    JSONObject().apply {
+
+                        put("id", record.id)
+
+                        put(
+                            "weightKg",
+                            record.weightKg
+                        )
+
+                        put(
+                            "recordedAtMillis",
+                            record.recordedAtMillis
+                        )
+
+                        if (includeNotes) {
+
+                            put(
+                                "notes",
+                                record.notes
+                                    ?: JSONObject.NULL
+                            )
+                        }
+                    }
+                )
+            }
+
+            records.put(
+                "weights",
+                weights
+            )
+        }
+
+        if (
+            snapshot.request.isSelected(
                 ExportCategory.ROUTINES
             )
         ) {

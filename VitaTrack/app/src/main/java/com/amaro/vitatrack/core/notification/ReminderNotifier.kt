@@ -47,7 +47,11 @@ class ReminderNotifier(context: Context) {
 
         const val NOTIFICATION_ID = 1301
 
+        const val WEIGHT_NOTIFICATION_ID = 1305
+
         private const val REQUEST_CODE = 1302
+
+        private const val WEIGHT_REQUEST_CODE = 1306
     }
 
     fun createChannel() {
@@ -260,10 +264,121 @@ class ReminderNotifier(context: Context) {
         }
     }
 
+    fun showWeightReminder(
+        message: String
+    ): Boolean {
+
+        createChannel()
+
+        if (!canShowNotifications()) {
+
+            return false
+        }
+
+        val intent = Intent(
+            context,
+            MainActivity::class.java
+        ).apply {
+
+            flags =
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+
+        val pendingIntent =
+            PendingIntent.getActivity(
+
+                context,
+
+                WEIGHT_REQUEST_CODE,
+
+                intent,
+
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                        PendingIntent.FLAG_IMMUTABLE
+            )
+
+        val notification =
+            NotificationCompat.Builder(
+                context,
+                CHANNEL_ID
+            )
+
+                .setSmallIcon(
+                    R.drawable.ic_notification
+                )
+
+                .setContentTitle(
+                    "Tu resumen semanal de peso"
+                )
+
+                .setContentText(message)
+
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .bigText(message)
+                )
+
+                .setPriority(
+                    NotificationCompat.PRIORITY_LOW
+                )
+
+                .setCategory(
+                    NotificationCompat.CATEGORY_REMINDER
+                )
+
+                .setVisibility(
+                    NotificationCompat.VISIBILITY_PRIVATE
+                )
+
+                .setContentIntent(pendingIntent)
+
+                .setAutoCancel(true)
+
+                .setOnlyAlertOnce(true)
+
+                .build()
+
+        if (
+            Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+
+            return false
+        }
+
+        return try {
+
+            NotificationManagerCompat
+                .from(context)
+                .notify(
+                    WEIGHT_NOTIFICATION_ID,
+                    notification
+                )
+
+            true
+
+        } catch (_: SecurityException) {
+
+            false
+        }
+    }
+
     fun cancelNotification() {
 
         NotificationManagerCompat
             .from(context)
             .cancel(NOTIFICATION_ID)
+    }
+
+    fun cancelWeightNotification() {
+
+        NotificationManagerCompat
+            .from(context)
+            .cancel(WEIGHT_NOTIFICATION_ID)
     }
 }

@@ -71,6 +71,68 @@ object ReminderTimeCalculator {
         )
     }
 
+    fun nextWeightReminderMillis(
+        nowMillis: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): Long {
+
+        val calendar = Calendar.getInstance(
+            timeZone
+        ).apply {
+
+            timeInMillis = nowMillis
+        }
+
+        val daysUntilSunday =
+            (Calendar.SUNDAY -
+                    calendar.get(Calendar.DAY_OF_WEEK) +
+                    7) % 7
+
+        calendar.add(
+            Calendar.DAY_OF_YEAR,
+            daysUntilSunday
+        )
+
+        applyWeightReminderTime(calendar)
+
+        if (calendar.timeInMillis <= nowMillis) {
+
+            calendar.add(
+                Calendar.DAY_OF_YEAR,
+                7
+            )
+
+            applyWeightReminderTime(calendar)
+        }
+
+        return calendar.timeInMillis
+    }
+
+    private fun applyWeightReminderTime(
+        calendar: Calendar
+    ) {
+
+        calendar.set(
+            Calendar.HOUR_OF_DAY,
+            ReminderSettings.WEIGHT_REMINDER_HOUR
+        )
+
+        calendar.set(
+            Calendar.MINUTE,
+            ReminderSettings.WEIGHT_REMINDER_MINUTE
+        )
+
+        calendar.set(
+            Calendar.SECOND,
+            0
+        )
+
+        calendar.set(
+            Calendar.MILLISECOND,
+            0
+        )
+    }
+
     fun isDeliveryAllowed(
         scheduledMillis: Long,
         nowMillis: Long

@@ -43,7 +43,10 @@ class ExportValidationTest {
 
         val all = selected.selectAll()
 
-        assertEquals(4, all.selectedCount)
+        assertEquals(
+            ExportCategory.entries.size,
+            all.selectedCount
+        )
         assertTrue(all.allCategoriesSelected)
 
         val cleared = all.clearCategories()

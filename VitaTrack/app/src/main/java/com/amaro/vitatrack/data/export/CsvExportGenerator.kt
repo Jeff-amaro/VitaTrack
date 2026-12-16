@@ -24,7 +24,8 @@ object CsvExportGenerator {
             "rutina_id",
             "ejercicios",
             "fecha_creacion_ms",
-            "fecha_actualizacion_ms"
+            "fecha_actualizacion_ms",
+            "peso_kg"
         )
 
         if (includeNotes) {
@@ -61,6 +62,7 @@ object CsvExportGenerator {
                             null,
                             null,
                             null,
+                            null,
                             null
                         ),
                         includeNotes = includeNotes,
@@ -89,6 +91,7 @@ object CsvExportGenerator {
                             null,
                             session.sourceRoutineId,
                             session.exerciseIds.joinToString("|"),
+                            null,
                             null,
                             null
                         ),
@@ -119,7 +122,38 @@ object CsvExportGenerator {
                             null,
                             null,
                             null,
+                            null,
                             null
+                        ),
+                        includeNotes = includeNotes,
+                        notes = record.notes
+                    )
+                }
+            }
+
+            if (
+                snapshot.request.isSelected(
+                    ExportCategory.WEIGHT
+                )
+            ) {
+
+                snapshot.weights.forEach { record ->
+
+                    appendRecord(
+                        values = listOf(
+                            "WEIGHT",
+                            record.id,
+                            null,
+                            null,
+                            record.recordedAtMillis,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            record.weightKg
                         ),
                         includeNotes = includeNotes,
                         notes = record.notes
@@ -148,7 +182,8 @@ object CsvExportGenerator {
                             null,
                             routine.exerciseIds.joinToString("|"),
                             routine.createdAtMillis,
-                            routine.updatedAtMillis
+                            routine.updatedAtMillis,
+                            null
                         ),
                         includeNotes = includeNotes,
                         notes = routine.description

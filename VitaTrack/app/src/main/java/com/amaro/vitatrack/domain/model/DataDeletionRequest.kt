@@ -4,6 +4,7 @@ data class DataInventory(
     val activityCount: Int = 0,
     val sessionCount: Int = 0,
     val wellbeingCount: Int = 0,
+    val weightCount: Int = 0,
     val routineCount: Int = 0
 ) {
 
@@ -11,6 +12,7 @@ data class DataInventory(
         require(activityCount >= 0)
         require(sessionCount >= 0)
         require(wellbeingCount >= 0)
+        require(weightCount >= 0)
         require(routineCount >= 0)
     }
 
@@ -18,6 +20,7 @@ data class DataInventory(
         get() = activityCount +
                 sessionCount +
                 wellbeingCount +
+                weightCount +
                 routineCount
 
     val isEmpty: Boolean
@@ -40,6 +43,9 @@ data class DataInventory(
 
             ExportCategory.WELLBEING ->
                 wellbeingCount
+
+            ExportCategory.WEIGHT ->
+                weightCount
 
             ExportCategory.ROUTINES ->
                 routineCount
@@ -69,6 +75,13 @@ data class DataInventory(
             wellbeingCount =
                 if (ExportCategory.WELLBEING in categories) {
                     wellbeingCount
+                } else {
+                    0
+                },
+
+            weightCount =
+                if (ExportCategory.WEIGHT in categories) {
+                    weightCount
                 } else {
                     0
                 },

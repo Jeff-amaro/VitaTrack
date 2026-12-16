@@ -27,6 +27,13 @@ data class ExportWellbeing(
     val notes: String?
 )
 
+data class ExportWeight(
+    val id: Long,
+    val weightKg: Double,
+    val recordedAtMillis: Long,
+    val notes: String?
+)
+
 data class ExportRoutine(
     val id: Long,
     val name: String,
@@ -50,6 +57,9 @@ data class ExportSnapshot(
         emptyList(),
 
     val wellbeing: List<ExportWellbeing> =
+        emptyList(),
+
+    val weights: List<ExportWeight> =
         emptyList(),
 
     val routines: List<ExportRoutine> =
@@ -83,6 +93,11 @@ data class ExportSnapshot(
         )
 
         require(
+            request.isSelected(ExportCategory.WEIGHT) ||
+                    weights.isEmpty()
+        )
+
+        require(
             request.isSelected(ExportCategory.ROUTINES) ||
                     routines.isEmpty()
         )
@@ -93,6 +108,7 @@ data class ExportSnapshot(
                             activities.all { it.notes == null } &&
                                     sessions.all { it.notes == null } &&
                                     wellbeing.all { it.notes == null } &&
+                                    weights.all { it.notes == null } &&
                                     routines.all { it.description == null }
                             )
         ) {
@@ -109,6 +125,9 @@ data class ExportSnapshot(
     val wellbeingCount: Int
         get() = wellbeing.size
 
+    val weightCount: Int
+        get() = weights.size
+
     val routineCount: Int
         get() = routines.size
 
@@ -116,6 +135,7 @@ data class ExportSnapshot(
         get() = activityCount +
                 sessionCount +
                 wellbeingCount +
+                weightCount +
                 routineCount
 
     val isEmpty: Boolean
@@ -138,6 +158,9 @@ data class ExportSnapshot(
 
             ExportCategory.WELLBEING ->
                 wellbeingCount
+
+            ExportCategory.WEIGHT ->
+                weightCount
 
             ExportCategory.ROUTINES ->
                 routineCount

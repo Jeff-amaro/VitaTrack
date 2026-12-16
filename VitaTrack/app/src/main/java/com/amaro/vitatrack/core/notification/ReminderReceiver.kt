@@ -4,9 +4,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
 import com.amaro.vitatrack.data.local.preferences.ReminderPreferences
 import com.amaro.vitatrack.data.repository.ReminderRepositoryImpl
+import com.amaro.vitatrack.data.repository.WeightRepositoryImpl
 import com.amaro.vitatrack.domain.util.ReminderTimeCalculator
+import com.amaro.vitatrack.domain.weight.WeightReminderMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -26,13 +29,20 @@ class ReminderReceiver : BroadcastReceiver() {
         val isReminder =
             action == ReminderScheduler.ACTION_REMINDER
 
+        val isWeightReminder =
+            action ==
+                    ReminderScheduler.ACTION_WEIGHT_REMINDER
+
         val isReschedule =
             action == Intent.ACTION_BOOT_COMPLETED ||
                     action == Intent.ACTION_TIME_CHANGED ||
                     action == Intent.ACTION_TIMEZONE_CHANGED ||
                     action == Intent.ACTION_MY_PACKAGE_REPLACED
 
-        if (!isReminder && !isReschedule) {
+        if (!isReminder &&
+            !isWeightReminder &&
+            !isReschedule
+        ) {
             return
         }
 
@@ -86,7 +96,10 @@ class ReminderReceiver : BroadcastReceiver() {
                                     .observeSettings()
                                     .first()
 
-                            if (!settings.enabled) {
+                            if (!settings.enabled &&
+                                !settings
+                                    .weightReminderEnabled
+                            ) {
 
                                 scheduler.cancel()
 
@@ -110,12 +123,66 @@ class ReminderReceiver : BroadcastReceiver() {
                                         )
 
                                 if (
+                                    settings.enabled &&
                                     matchesSettings &&
                                     validDelivery &&
                                     notifier.canShowNotifications()
                                 ) {
 
                                     notifier.showReminder()
+                                }
+                            }
+
+                            if (isWeightReminder) {
+
+                                val validDelivery =
+                                    ReminderTimeCalculator
+                                        .isDeliveryAllowed(
+                                            scheduledMillis,
+                                            nowMillis
+                                        )
+
+                                if (
+                                    settings
+                                        .weightReminderEnabled &&
+                                    validDelivery &&
+                                    notifier
+                                        .canShowNotifications()
+                                ) {
+
+                                    val message = runCatching {
+
+                                        val repository =
+                                            WeightRepositoryImpl(
+                                                VitaTrackDatabase
+                                                    .getInstance(
+                                                        appContext
+                                                    )
+                                                    .weightRecordDao()
+                                            )
+
+                                        WeightReminderMessage
+                                            .build(
+                                                records =
+                                                    repository
+                                                        .observeAll()
+                                                        .first(),
+
+                                                nowMillis =
+                                                    nowMillis
+                                            )
+
+                                    }.getOrElse {
+
+                                        "Es un buen momento para " +
+                                                "registrar tu peso y ver " +
+                                                "tu resumen semanal."
+                                    }
+
+                                    notifier
+                                        .showWeightReminder(
+                                            message
+                                        )
                                 }
                             }
 
