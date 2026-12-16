@@ -23,12 +23,20 @@ import com.amaro.vitatrack.core.designsystem.VitaDimensions
 import com.amaro.vitatrack.core.designsystem.components.VitaScreenHeader
 import com.amaro.vitatrack.core.designsystem.components.VitaSegmentedTabs
 import com.amaro.vitatrack.data.local.database.VitaTrackDatabase
+import com.amaro.vitatrack.data.repository.WeightRepositoryImpl
 import com.amaro.vitatrack.data.repository.WellbeingRepositoryImpl
 import com.amaro.vitatrack.feature.calendar.CalendarRoute
+import com.amaro.vitatrack.feature.weight.WeightScreen
+import com.amaro.vitatrack.feature.weight.WeightViewModel
 import com.amaro.vitatrack.feature.wellbeing.WellbeingScreen
 import com.amaro.vitatrack.feature.wellbeing.WellbeingViewModel
 
-private val hubTabs = listOf("Actividades", "Bienestar", "Calendario")
+private val hubTabs = listOf(
+    "Actividades",
+    "Bienestar",
+    "Calendario",
+    "Peso"
+)
 
 @Composable
 fun RecordsHubScreen(
@@ -60,10 +68,34 @@ fun RecordsHubScreen(
             factory = wellbeingFactory
         )
 
+    val weightFactory = remember(context) {
+
+        val database =
+            VitaTrackDatabase.getInstance(context)
+
+        val repository =
+            WeightRepositoryImpl(
+                weightRecordDao =
+                    database.weightRecordDao()
+            )
+
+        WeightViewModel.factory(
+            repository = repository
+        )
+    }
+
+    val weightViewModel: WeightViewModel =
+        viewModel(
+            factory = weightFactory
+        )
+
     val recordsState by recordsViewModel.uiState
         .collectAsStateWithLifecycle()
 
     val wellbeingState by wellbeingViewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    val weightState by weightViewModel.uiState
         .collectAsStateWithLifecycle()
 
     var selectedSection by rememberSaveable {
@@ -116,6 +148,8 @@ fun RecordsHubScreen(
 
         "wellbeing" -> "Bienestar"
 
+        "weight" -> "Mi peso"
+
         else -> "Calendario"
     }
 
@@ -125,6 +159,9 @@ fun RecordsHubScreen(
 
         "wellbeing" ->
             "Tú decides cuándo registrar y qué información guardar."
+
+        "weight" ->
+            "Promedio semanal de tus registros"
 
         else -> "Consulta tus registros por fecha."
     }
@@ -174,6 +211,8 @@ fun RecordsHubScreen(
 
                         "calendar" -> 2
 
+                        "weight" -> 3
+
                         else -> 0
                     },
                     enabled = navigationEnabled,
@@ -205,6 +244,15 @@ fun RecordsHubScreen(
 
                                     selectedSection =
                                         "calendar"
+                                }
+
+                                3 -> {
+
+                                    wellbeingViewModel
+                                        .closeHistory()
+
+                                    selectedSection =
+                                        "weight"
                                 }
                             }
                         }
@@ -254,6 +302,17 @@ fun RecordsHubScreen(
                             Modifier.weight(1f)
                     )
                 }
+            }
+
+            "weight" -> {
+
+                WeightScreen(
+                    uiState = weightState,
+                    onRegisterWeight = {},
+                    onRetry =
+                        weightViewModel::retryLoading,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             else -> {
