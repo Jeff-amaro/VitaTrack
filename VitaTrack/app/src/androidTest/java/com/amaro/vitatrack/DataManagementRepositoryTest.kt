@@ -478,6 +478,98 @@ class DataManagementRepositoryTest {
         }
     }
 
+    @Test
+    fun weightExportAndDeletion_areScopedToWeightData() {
+
+        runBlocking {
+            withTimeout(10000L) {
+
+                insertTestRecords()
+
+                val weightId =
+                    database.weightRecordDao().insert(
+                        WeightRecordEntity(
+                            weightKg = 70.2,
+                            recordedAtMillis =
+                                timestamp,
+                            notes = "Peso ficticio"
+                        )
+                    )
+
+                val inventory =
+                    managementRepository.getInventory()
+
+                assertEquals(1, inventory.weightCount)
+                assertEquals(6, inventory.totalRecords)
+
+                val snapshot =
+                    exportRepository.collectRecords(
+                        ExportRequest(
+                            categories = setOf(
+                                ExportCategory.WEIGHT
+                            ),
+                            includeNotes = true
+                        )
+                    )
+
+                assertEquals(1, snapshot.weightCount)
+                assertEquals(1, snapshot.totalRecords)
+
+                val exported =
+                    snapshot.weights.single()
+
+                assertEquals(weightId, exported.id)
+                assertEquals(
+                    70.2,
+                    exported.weightKg,
+                    0.0
+                )
+
+                assertEquals(
+                    "Peso ficticio",
+                    exported.notes
+                )
+
+                assertTrue(snapshot.activities.isEmpty())
+                assertTrue(snapshot.sessions.isEmpty())
+                assertTrue(snapshot.wellbeing.isEmpty())
+                assertTrue(snapshot.routines.isEmpty())
+
+                val deletion =
+                    managementRepository.deleteRecords(
+                        DataDeletionRequest(
+                            categories = setOf(
+                                ExportCategory.WEIGHT
+                            ),
+                            expectedCounts = inventory,
+                            confirmed = true
+                        )
+                    )
+
+                assertEquals(
+                    1,
+                    deletion.deletedCounts.weightCount
+                )
+
+                assertEquals(
+                    0,
+                    deletion.deletedCounts
+                        .activityCount
+                )
+
+                val remaining =
+                    managementRepository.getInventory()
+
+                assertEquals(0, remaining.weightCount)
+                assertEquals(2, remaining.activityCount)
+                assertEquals(1, remaining.sessionCount)
+                assertEquals(1, remaining.wellbeingCount)
+                assertEquals(1, remaining.routineCount)
+                assertEquals(5, remaining.totalRecords)
+            }
+        }
+    }
+
     private fun countRows(
         table: String
     ): Int {

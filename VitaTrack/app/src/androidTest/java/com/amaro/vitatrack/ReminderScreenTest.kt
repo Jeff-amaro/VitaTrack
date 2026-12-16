@@ -56,6 +56,15 @@ class ReminderScreenTest {
                         )
                     },
 
+                    onWeightReminderChange = { enabled ->
+
+                        state = state.copy(
+                            draftWeightReminderEnabled =
+                                enabled,
+                            successMessage = null
+                        )
+                    },
+
                     onSelectTime = {
 
                         state = state.copy(
@@ -85,13 +94,19 @@ class ReminderScreenTest {
                                     hour =
                                         state.draftHour,
                                     minute =
-                                        state.draftMinute
+                                        state.draftMinute,
+                                    weightReminderEnabled =
+                                        state
+                                            .draftWeightReminderEnabled
                                 )
 
                             state = state.copy(
                                 settings = updated,
                                 successMessage =
-                                    if (updated.enabled) {
+                                    if (updated.enabled ||
+                                        updated
+                                            .weightReminderEnabled
+                                    ) {
                                         "Recordatorio guardado y programado."
                                     } else {
                                         "Recordatorio desactivado."
@@ -108,7 +123,10 @@ class ReminderScreenTest {
                             draftHour =
                                 state.settings.hour,
                             draftMinute =
-                                state.settings.minute
+                                state.settings.minute,
+                            draftWeightReminderEnabled =
+                                state.settings
+                                    .weightReminderEnabled
                         )
                     },
 
@@ -148,9 +166,17 @@ class ReminderScreenTest {
 
     private fun toggleReminder() {
 
-        composeRule.onNode(
+        composeRule.onAllNodes(
             isToggleable()
-        ).performScrollTo()
+        )[0].performScrollTo()
+            .performClick()
+    }
+
+    private fun toggleWeightReminder() {
+
+        composeRule.onAllNodes(
+            isToggleable()
+        )[1].performScrollTo()
             .performClick()
     }
 
@@ -249,6 +275,44 @@ class ReminderScreenTest {
 
         composeRule.runOnIdle {
 
+            assertFalse(state.settings.enabled)
+            assertFalse(state.hasChanges)
+        }
+    }
+
+    @Test
+    fun screen_savesWeeklyWeightReminder() {
+
+        openScreen(
+            ReminderUiState(
+                isLoading = false,
+                notificationStatus =
+                    ReminderNotificationStatus.AVAILABLE
+            )
+        )
+
+        toggleWeightReminder()
+
+        composeRule.onNodeWithText(
+            "Domingos a las 19:00"
+        ).performScrollTo()
+            .assertIsDisplayed()
+
+        clickButton(
+            "Guardar recordatorio"
+        )
+
+        composeRule.onNodeWithText(
+            "Recordatorio guardado y programado."
+        ).performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.runOnIdle {
+
+            assertTrue(
+                state.settings
+                    .weightReminderEnabled
+            )
             assertFalse(state.settings.enabled)
             assertFalse(state.hasChanges)
         }
