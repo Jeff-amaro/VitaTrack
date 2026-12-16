@@ -36,8 +36,10 @@ import com.amaro.vitatrack.core.designsystem.components.VitaCard
 import com.amaro.vitatrack.core.designsystem.components.VitaOutlinedButton
 import com.amaro.vitatrack.core.designsystem.components.VitaTextField
 import com.amaro.vitatrack.domain.model.Exercise
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import com.amaro.vitatrack.domain.validation.RoutineValidator
 import com.amaro.vitatrack.feature.library.components.ExerciseCategoryIcon
+import com.amaro.vitatrack.feature.routines.components.RoutineExerciseConfigSheet
 
 @Composable
 fun RoutineFormScreen(
@@ -45,6 +47,7 @@ fun RoutineFormScreen(
     onNameChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onExerciseToggle: (String) -> Unit,
+    onExerciseConfigChange: (String, Int, Int) -> Unit,
     onMoveExerciseUp: (String) -> Unit,
     onMoveExerciseDown: (String) -> Unit,
     onClearExercises: () -> Unit,
@@ -57,6 +60,10 @@ fun RoutineFormScreen(
 
     var showDiscardDialog by rememberSaveable {
         mutableStateOf(false)
+    }
+
+    var configuringExerciseId by rememberSaveable {
+        mutableStateOf<String?>(null)
     }
 
     val requestCancel: () -> Unit = {
@@ -128,6 +135,42 @@ fun RoutineFormScreen(
         uiState.availableExercises.associateBy {
             it.id
         }
+
+    val configuringExercise =
+        configuringExerciseId?.let { exerciseId ->
+
+            exercisesById[exerciseId]
+        }
+
+    if (configuringExercise != null) {
+
+        val config =
+            uiState.exerciseConfigs[
+                    configuringExercise.id
+            ] ?: RoutineExercise(
+                exerciseId = configuringExercise.id
+            )
+
+        RoutineExerciseConfigSheet(
+            exerciseName = configuringExercise.name,
+            initialSets = config.sets,
+            initialReps = config.reps,
+            enabled = uiState.formEnabled,
+            onDismiss = {
+                configuringExerciseId = null
+            },
+            onConfirm = { sets, reps ->
+
+                onExerciseConfigChange(
+                    configuringExercise.id,
+                    sets,
+                    reps
+                )
+
+                configuringExerciseId = null
+            }
+        )
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -294,6 +337,14 @@ fun RoutineFormScreen(
                                 val exercise =
                                     exercisesById[exerciseId]
 
+                                val config =
+
+                                    uiState.exerciseConfigs[
+                                            exerciseId
+                                    ] ?: RoutineExercise(
+                                        exerciseId = exerciseId
+                                    )
+
                                 SelectedExerciseRow(
 
                                     position = index + 1,
@@ -304,6 +355,15 @@ fun RoutineFormScreen(
 
                                     category =
                                         exercise?.category?.label,
+
+                                    sets = config.sets,
+
+                                    reps = config.reps,
+
+                                    onConfigure = {
+                                        configuringExerciseId =
+                                            exerciseId
+                                    },
 
                                     canMoveUp =
                                         uiState.formEnabled &&
@@ -530,6 +590,9 @@ private fun SelectedExerciseRow(
     position: Int,
     exerciseName: String,
     category: String?,
+    sets: Int,
+    reps: Int,
+    onConfigure: () -> Unit,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     enabled: Boolean,
@@ -598,6 +661,21 @@ private fun SelectedExerciseRow(
                             MaterialTheme.typography.bodySmall,
                         color =
                             MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                TextButton(
+                    onClick = onConfigure,
+                    enabled = enabled,
+                    modifier = Modifier.semantics {
+                        contentDescription =
+                            "Editar series y repeticiones de $exerciseName"
+                    }
+                ) {
+
+                    Text(
+                        text =
+                            "$sets series × $reps repeticiones"
                     )
                 }
             }

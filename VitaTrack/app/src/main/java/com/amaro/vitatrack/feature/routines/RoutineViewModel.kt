@@ -152,6 +152,7 @@ class RoutineViewModel(
                 name = "",
                 description = "",
                 selectedExerciseIds = emptyList(),
+                exerciseConfigs = emptyMap(),
                 saveError = null,
                 successMessage = null
             )
@@ -177,6 +178,10 @@ class RoutineViewModel(
                 description = routine.description,
                 selectedExerciseIds =
                     routine.exerciseIds.toList(),
+                exerciseConfigs =
+                    routine.exercises.associateBy {
+                        it.exerciseId
+                    },
                 saveError = null,
                 successMessage = null
             )
@@ -202,6 +207,42 @@ class RoutineViewModel(
         _uiState.update {
             it.copy(
                 description = value,
+                saveError = null
+            )
+        }
+    }
+
+    fun updateExerciseConfig(
+        exerciseId: String,
+        sets: Int,
+        reps: Int
+    ) {
+
+        val state = _uiState.value
+
+        if (!state.formEnabled) return
+
+        if (!state.isExerciseSelected(exerciseId)) return
+
+        if (sets !in RoutineExercise.MIN_SETS..
+                RoutineExercise.MAX_SETS
+        ) return
+
+        if (reps !in RoutineExercise.MIN_REPS..
+                RoutineExercise.MAX_REPS
+        ) return
+
+        _uiState.update {
+            it.copy(
+                exerciseConfigs =
+                    it.exerciseConfigs + (
+                            exerciseId to
+                                    RoutineExercise(
+                                        exerciseId = exerciseId,
+                                        sets = sets,
+                                        reps = reps
+                                    )
+                            ),
                 saveError = null
             )
         }
@@ -240,8 +281,24 @@ class RoutineViewModel(
                     it.selectedExerciseIds + exerciseId
                 }
 
+            val updatedConfigs =
+                if (exerciseId in it.exerciseConfigs) {
+
+                    it.exerciseConfigs
+
+                } else {
+
+                    it.exerciseConfigs + (
+                            exerciseId to
+                                    RoutineExercise(
+                                        exerciseId = exerciseId
+                                    )
+                            )
+                }
+
             it.copy(
                 selectedExerciseIds = updatedIds,
+                exerciseConfigs = updatedConfigs,
                 saveError = null
             )
         }
@@ -323,6 +380,7 @@ class RoutineViewModel(
         _uiState.update {
             it.copy(
                 selectedExerciseIds = emptyList(),
+                exerciseConfigs = emptyMap(),
                 saveError = null
             )
         }
@@ -339,6 +397,7 @@ class RoutineViewModel(
                 name = "",
                 description = "",
                 selectedExerciseIds = emptyList(),
+                exerciseConfigs = emptyMap(),
                 saveError = null
             )
         }
@@ -383,18 +442,7 @@ class RoutineViewModel(
                 if (original != null) {
 
                     val exercises =
-                        state.selectedExerciseIds.map {
-                                exerciseId ->
-
-                            original.exercises
-                                .firstOrNull { exercise ->
-                                    exercise.exerciseId ==
-                                            exerciseId
-                                }
-                                ?: RoutineExercise(
-                                    exerciseId = exerciseId
-                                )
-                        }
+                        state.selectedRoutineExercises
 
                     val updatedRoutine = original.copy(
                         name = state.name.trim(),
@@ -418,13 +466,7 @@ class RoutineViewModel(
                         description =
                             state.description.trim(),
                         exercises =
-                            state.selectedExerciseIds.map {
-                                    exerciseId ->
-
-                                RoutineExercise(
-                                    exerciseId = exerciseId
-                                )
-                            }
+                            state.selectedRoutineExercises
                     )
 
                     routineRepository.insert(newRoutine)
@@ -437,6 +479,7 @@ class RoutineViewModel(
                         name = "",
                         description = "",
                         selectedExerciseIds = emptyList(),
+                        exerciseConfigs = emptyMap(),
                         saveError = null,
                         successMessage =
                             if (state.isEditing) {

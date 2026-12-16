@@ -131,8 +131,11 @@ fun RoutineCard(
                     )
                 }
 
-                routine.exerciseIds.forEachIndexed {
-                        index, exerciseId ->
+                routine.exercises.forEachIndexed {
+                        index, routineExercise ->
+
+                    val exerciseId =
+                        routineExercise.exerciseId
 
                     val exercise =
                         exercisesById[exerciseId]
@@ -178,8 +181,18 @@ fun RoutineCard(
                             )
 
                             Text(
-                                text = exercise?.category?.label
-                                    ?: exerciseId,
+                                text = buildString {
+
+                                    append(
+                                        exercise?.category?.label
+                                            ?: exerciseId
+                                    )
+
+                                    append(" · ")
+                                    append(
+                                        routineExercise.summary
+                                    )
+                                },
                                 style =
                                     MaterialTheme.typography.bodySmall,
                                 color =
@@ -188,7 +201,7 @@ fun RoutineCard(
                         }
                     }
 
-                    if (index < routine.exerciseIds.lastIndex) {
+                    if (index < routine.exercises.lastIndex) {
 
                         HorizontalDivider(
                             color =

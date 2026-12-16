@@ -191,6 +191,70 @@ class RoutineValidationTest {
     }
 
     @Test
+    fun state_tracksExerciseConfigs() {
+
+        val routine = ExerciseRoutine(
+            id = 1L,
+            name = "Rutina de prueba",
+            exercises = listOf(
+                RoutineExercise(
+                    exerciseId = "pushups",
+                    sets = 3,
+                    reps = 10
+                ),
+                RoutineExercise(
+                    exerciseId = "plank",
+                    sets = 4,
+                    reps = 12
+                )
+            )
+        )
+
+        val state = RoutineUiState(
+            name = routine.name,
+            description = routine.description,
+            editingRoutine = routine,
+            isFormOpen = true,
+            selectedExerciseIds =
+                routine.exerciseIds,
+            exerciseConfigs =
+                routine.exercises.associateBy {
+                    it.exerciseId
+                }
+        )
+
+        assertFalse(state.hasDraft)
+
+        assertEquals(
+            routine.exercises,
+            state.selectedRoutineExercises
+        )
+
+        val updated = state.copy(
+            exerciseConfigs =
+                state.exerciseConfigs + (
+                        "pushups" to
+                                RoutineExercise(
+                                    exerciseId = "pushups",
+                                    sets = 5,
+                                    reps = 15
+                                )
+                        )
+        )
+
+        assertTrue(updated.hasDraft)
+
+        assertEquals(
+            "5 × 15",
+            updated.selectedRoutineExercises
+                .first()
+                .summary
+        )
+
+        assertNull(updated.exercisesError)
+    }
+
+    @Test
     fun mapper_preservesExerciseOrder() {
 
         val entity = RoutineEntity(

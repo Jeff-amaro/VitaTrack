@@ -296,6 +296,9 @@ fun TrainingScreen(
                 onExerciseToggle =
                     routineViewModel::toggleExercise,
 
+                onExerciseConfigChange =
+                    routineViewModel::updateExerciseConfig,
+
                 onMoveExerciseUp =
                     routineViewModel::moveExerciseUp,
 

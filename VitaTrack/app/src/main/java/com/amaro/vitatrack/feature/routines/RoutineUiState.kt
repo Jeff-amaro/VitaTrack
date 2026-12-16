@@ -2,6 +2,7 @@ package com.amaro.vitatrack.feature.routines
 
 import com.amaro.vitatrack.domain.model.Exercise
 import com.amaro.vitatrack.domain.model.ExerciseRoutine
+import com.amaro.vitatrack.domain.model.RoutineExercise
 import com.amaro.vitatrack.domain.validation.RoutineValidator
 
 data class RoutineUiState(
@@ -10,6 +11,7 @@ data class RoutineUiState(
     val name: String = "",
     val description: String = "",
     val selectedExerciseIds: List<String> = emptyList(),
+    val exerciseConfigs: Map<String, RoutineExercise> = emptyMap(),
     val editingRoutine: ExerciseRoutine? = null,
     val routineToDelete: ExerciseRoutine? = null,
     val isFormOpen: Boolean = false,
@@ -53,6 +55,16 @@ data class RoutineUiState(
                 !isBusy &&
                 routineToDelete == null
 
+    val selectedRoutineExercises: List<RoutineExercise>
+        get() = selectedExerciseIds.map { exerciseId ->
+
+            exerciseConfigs[exerciseId]
+                ?.takeIf {
+                    it.exerciseId == exerciseId
+                }
+                ?: RoutineExercise(exerciseId)
+        }
+
     val hasDraft: Boolean
         get() {
 
@@ -63,7 +75,9 @@ data class RoutineUiState(
                 name != original.name ||
                         description != original.description ||
                         selectedExerciseIds !=
-                        original.exerciseIds
+                        original.exerciseIds ||
+                        selectedRoutineExercises !=
+                        original.exercises
 
             } else {
 
@@ -85,8 +99,8 @@ data class RoutineUiState(
         get() {
 
             val validationError =
-                RoutineValidator.validateExercises(
-                    selectedExerciseIds
+                RoutineValidator.validateExerciseEntries(
+                    selectedRoutineExercises
                 )
 
             if (validationError != null) {
