@@ -73,11 +73,11 @@ class BodyMapNavigationTest {
             .performClick()
 
         composeRule.onNodeWithText(
-            "Ficha de ejercicio"
+            "FICHA DE EJERCICIO"
         ).assertIsDisplayed()
 
         composeRule.onNodeWithText(
-            "Estiramiento de espalda sentado"
+            "Remo con dos mancuernas"
         ).assertIsDisplayed()
 
         composeRule.onNodeWithText(

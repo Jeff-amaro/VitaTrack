@@ -552,7 +552,7 @@ class CalendarViewModelTest {
                     id = 1L,
                     title = "Sesión de prueba",
                     exerciseIds = listOf(
-                        "mobility_001"
+                        "pushups"
                     ),
                     recordedAtMillis = timestamp
                 )

@@ -123,7 +123,7 @@ class SessionViewModelTest {
             )
 
             viewModel.toggleExercise(
-                "mobility_001"
+                "pushups"
             )
 
             viewModel.onNotesChange(
@@ -190,7 +190,7 @@ class SessionViewModelTest {
             )
 
             viewModel.toggleExercise(
-                "mobility_001"
+                "pushups"
             )
 
             viewModel.onNotesChange(
@@ -228,7 +228,7 @@ class SessionViewModelTest {
         )
 
         assertEquals(
-            listOf("mobility_001"),
+            listOf("pushups"),
             form.selectedExerciseIds
         )
 
@@ -297,8 +297,8 @@ class SessionViewModelTest {
 
         assertEquals(
             listOf(
-                "mobility_002",
-                "mobility_001"
+                "plank",
+                "pushups"
             ),
             initial.selectableExercises
                 .take(2)
@@ -308,7 +308,7 @@ class SessionViewModelTest {
         onMainThread {
 
             viewModel.toggleExercise(
-                "mobility_002"
+                "plank"
             )
 
             viewModel.reviewSession()
@@ -329,7 +329,7 @@ class SessionViewModelTest {
         )
 
         assertEquals(
-            listOf("mobility_002"),
+            listOf("plank"),
             saved.exerciseIds
         )
     }
@@ -342,7 +342,7 @@ class SessionViewModelTest {
             title = "Registro anterior",
             sourceRoutineId = 99L,
             exerciseIds =
-                listOf("legacy_exercise"),
+                listOf("pushups"),
             recordedAtMillis = 1000L,
             notes = "Observación inicial"
         )
@@ -751,8 +751,8 @@ class SessionViewModelTest {
                 id = 1L,
                 name = "Rutina temporal",
                 exercises = listOf(
-                    "mobility_002",
-                    "mobility_001"
+                    "plank",
+                    "pushups"
                 ).map { exerciseId ->
 
                     RoutineExercise(

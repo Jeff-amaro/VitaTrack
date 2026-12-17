@@ -148,7 +148,10 @@ class BodyMapViewModelTest {
         )
 
         assertEquals(
-            listOf("strength_001"),
+            listOf(
+                "pushups",
+                "incline_push_up"
+            ),
             state.relatedExercises.map {
                 it.id
             }
@@ -156,13 +159,13 @@ class BodyMapViewModelTest {
 
         assertNotNull(
             state.findRelatedExercise(
-                "strength_001"
+                "pushups"
             )
         )
 
         assertNull(
             state.findRelatedExercise(
-                "mobility_001"
+                "plank"
             )
         )
     }

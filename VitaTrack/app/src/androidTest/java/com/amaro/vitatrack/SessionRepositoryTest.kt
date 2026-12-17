@@ -65,8 +65,8 @@ class SessionRepositoryTest {
         return ExerciseSession(
             title = title,
             exerciseIds = listOf(
-                "mobility_001",
-                "mobility_002"
+                "pushups",
+                "plank"
             ),
             recordedAtMillis = recordedAtMillis,
             notes = "Registro temporal"
@@ -184,7 +184,7 @@ class SessionRepositoryTest {
                                 recordedAtMillis = 1000L
                             ),
                             exerciseIds = listOf(
-                                "legacy_exercise"
+                                "pushups"
                             )
                         )
 
@@ -196,8 +196,8 @@ class SessionRepositoryTest {
                 val updated = original.copy(
                     notes = "Observación corregida",
                     exerciseIds = listOf(
-                        "legacy_exercise",
-                        "mobility_001"
+                        "pushups",
+                        "pushups"
                     )
                 )
 
@@ -252,8 +252,8 @@ class SessionRepositoryTest {
                                 updatedAtMillis = 1000L
                             ),
                             exercises = listOf(
-                                "mobility_001",
-                                "mobility_002"
+                                "pushups",
+                                "plank"
                             ).map { exerciseId ->
 
                                 RoutineExercise(
@@ -329,9 +329,9 @@ class SessionRepositoryTest {
             val original = sampleSession().copy(
                 sourceRoutineId = 99L,
                 exerciseIds = listOf(
-                    "mobility_003",
-                    "mobility_001",
-                    "mobility_002"
+                    "bodyweight_squat",
+                    "pushups",
+                    "plank"
                 )
             )
 

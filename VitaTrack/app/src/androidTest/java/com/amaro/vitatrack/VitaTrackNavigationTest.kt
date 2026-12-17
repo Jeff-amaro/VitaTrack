@@ -44,13 +44,13 @@ class VitaTrackNavigationTest {
         composeRule.onNodeWithText("Registro")
             .performClick()
 
-        composeRule.onNodeWithText("Bienestar personal")
+        composeRule.onNodeWithText("Mis registros")
             .assertIsDisplayed()
 
         composeRule.onNodeWithText("Análisis")
             .performClick()
 
-        composeRule.onNodeWithText("Período de consulta")
+        composeRule.onNodeWithText("Análisis")
             .assertIsDisplayed()
 
         composeRule.onNode(

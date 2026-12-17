@@ -61,9 +61,9 @@ class RoutineRepositoryTest {
             name = name,
             description = "Datos temporales",
             exercises = listOf(
-                "mobility_001",
-                "mobility_002",
-                "mobility_003"
+                "pushups",
+                "plank",
+                "bodyweight_squat"
             ).map { exerciseId ->
 
                 RoutineExercise(
@@ -231,9 +231,9 @@ class RoutineRepositoryTest {
 
             val original = sampleRoutine().copy(
                 exercises = listOf(
-                    "mobility_003",
-                    "mobility_001",
-                    "mobility_002"
+                    "bodyweight_squat",
+                    "pushups",
+                    "plank"
                 ).map { exerciseId ->
 
                     RoutineExercise(

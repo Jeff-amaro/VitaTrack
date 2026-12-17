@@ -441,7 +441,7 @@ class AnalyticsViewModelTest {
                     id = 1L,
                     title = "Sesión de prueba",
                     exerciseIds = listOf(
-                        "mobility_001"
+                        "pushups"
                     ),
                     recordedAtMillis =
                         timestamp(12, 8)

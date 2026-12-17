@@ -106,15 +106,15 @@ class RoutineViewModelTest {
             )
 
             viewModel.toggleExercise(
-                "mobility_001"
+                "pushups"
             )
 
             viewModel.toggleExercise(
-                "mobility_002"
+                "plank"
             )
 
             viewModel.toggleExercise(
-                "mobility_003"
+                "bodyweight_squat"
             )
         }
     }
@@ -169,7 +169,7 @@ class RoutineViewModelTest {
             )
 
             viewModel.toggleExercise(
-                "mobility_002"
+                "plank"
             )
 
             viewModel.saveRoutine()
@@ -191,8 +191,8 @@ class RoutineViewModelTest {
 
         assertEquals(
             listOf(
-                "mobility_001",
-                "mobility_003"
+                "pushups",
+                "bodyweight_squat"
             ),
             updatedState.routines.first()
                 .exerciseIds
@@ -214,11 +214,11 @@ class RoutineViewModelTest {
             )
 
             viewModel.moveExerciseUp(
-                "mobility_001"
+                "pushups"
             )
 
             viewModel.moveExerciseDown(
-                "mobility_003"
+                "bodyweight_squat"
             )
 
             viewModel.moveExerciseUp(
@@ -235,18 +235,18 @@ class RoutineViewModelTest {
         onMainThread {
 
             viewModel.moveExerciseUp(
-                "mobility_003"
+                "bodyweight_squat"
             )
 
             viewModel.moveExerciseDown(
-                "mobility_001"
+                "pushups"
             )
         }
 
         val expected = listOf(
-            "mobility_003",
-            "mobility_001",
-            "mobility_002"
+            "bodyweight_squat",
+            "pushups",
+            "plank"
         )
 
         assertEquals(
@@ -285,7 +285,7 @@ class RoutineViewModelTest {
             )
 
             viewModel.moveExerciseDown(
-                "mobility_003"
+                "bodyweight_squat"
             )
 
             viewModel.cancelForm()

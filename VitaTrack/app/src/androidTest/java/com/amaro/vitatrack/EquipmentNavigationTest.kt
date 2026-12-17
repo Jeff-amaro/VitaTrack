@@ -105,15 +105,15 @@ class EquipmentNavigationTest {
             .assertIsSelected()
 
         scrollToText(
-            "1 de 3 materiales"
+            "1 de 5 materiales"
         )
 
         composeRule.onNodeWithText(
-            "1 de 3 materiales"
+            "1 de 5 materiales"
         ).assertIsDisplayed()
 
         openCard(
-            "Pared"
+            "Barra de dominadas"
         )
 
         scrollToText(
@@ -125,15 +125,15 @@ class EquipmentNavigationTest {
         ).assertIsDisplayed()
 
         openCard(
-            "Flexiones en pared"
+            "Dominadas"
         )
 
         composeRule.onNodeWithText(
-            "Ficha de ejercicio"
+            "FICHA DE EJERCICIO"
         ).assertIsDisplayed()
 
         composeRule.onNodeWithText(
-            "Flexiones en pared"
+            "Dominadas"
         ).assertIsDisplayed()
 
         composeRule.onNodeWithText(
@@ -147,7 +147,7 @@ class EquipmentNavigationTest {
         )
 
         composeRule.onNodeWithText(
-            "Pared"
+            "Barra de dominadas"
         ).assertIsDisplayed()
 
         // Regreso al catálogo.
@@ -164,11 +164,11 @@ class EquipmentNavigationTest {
             .assertIsSelected()
 
         scrollToText(
-            "1 de 3 materiales"
+            "1 de 5 materiales"
         )
 
         composeRule.onNodeWithText(
-            "1 de 3 materiales"
+            "1 de 5 materiales"
         ).assertIsDisplayed()
     }
 
@@ -178,7 +178,7 @@ class EquipmentNavigationTest {
         openMaterials()
 
         openCard(
-            "Colchoneta"
+            "Bandas"
         )
 
         scrollToText(
@@ -196,23 +196,23 @@ class EquipmentNavigationTest {
         )
 
         scrollToText(
-            "6 fichas relacionadas"
+            "10 fichas relacionadas"
         )
 
         composeRule.onNodeWithText(
-            "6 fichas relacionadas"
+            "10 fichas relacionadas"
         ).assertIsDisplayed()
 
         openCard(
-            "Caminata"
+            "Sentadillas con peso corporal"
         )
 
         composeRule.onNodeWithText(
-            "Ficha de ejercicio"
+            "FICHA DE EJERCICIO"
         ).assertIsDisplayed()
 
         composeRule.onNodeWithText(
-            "Caminata"
+            "Sentadillas con peso corporal"
         ).assertIsDisplayed()
 
         composeRule.onNodeWithText(

@@ -151,7 +151,7 @@ class AnalyticsRepositoryTest {
                     ExerciseSession(
                         title = "Sesión de prueba",
                         exerciseIds = listOf(
-                            "mobility_001"
+                            "pushups"
                         ),
                         recordedAtMillis =
                             timestamp(8)
