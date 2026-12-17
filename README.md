@@ -1,26 +1,30 @@
 # VitaTrack
 
-Aplicación Android para organizar registros personales de actividades, bienestar y descanso, desarrollada con Kotlin y Jetpack Compose. Funciona localmente, sin cuenta obligatoria ni servidor remoto de registros.
+Aplicación Android para organizar registros personales de actividades, bienestar, descanso y peso corporal, desarrollada con Kotlin y Jetpack Compose. Funciona localmente, sin cuenta obligatoria ni servidor remoto de registros.
 
 ![Android](https://img.shields.io/badge/Android-API%2024%2B-3DDC84?logo=android)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin)
 ![MVVM](https://img.shields.io/badge/Arquitectura-MVVM-6654C9)
 ![Room](https://img.shields.io/badge/Room-2.8.5-287D68)
 ![Version](https://img.shields.io/badge/Version-1.0-blue)
-![Tests](https://img.shields.io/badge/Pruebas_implementadas-234-success)
+![Tests](https://img.shields.io/badge/Pruebas_implementadas-258-success)
 
 ## Funcionalidades
 
 - Inicio con resumen de registros personales.
 - Registro, edición e historial de actividades.
-- Biblioteca de ejercicios y favoritos.
-- Rutinas personales y registro de sesiones realizadas.
+- Biblioteca de 25 ejercicios con favoritos y ficha detallada.
+- Rutinas personales con series y repeticiones editables.
+- Registro de sesiones con ejercicios del catálogo.
 - Registro de ánimo y descanso.
 - Calendario y consulta del historial.
-- Mapa corporal educativo y catálogo de equipamiento.
+- Mapa corporal educativo y catálogo de equipamiento por materiales.
+- **Peso**: seguimiento semanal con promedio, tendencia, gráfico de 6 semanas y lista de registros.
+- **Registrar y editar peso**: ajuste ±0.5/±0.1 kg, fecha editable, nota opcional, confirmación de borrado.
+- **Aviso semanal de peso**: notificación los domingos a las 19:00 con resumen de tendencia.
 - Perfil local y modo claro/oscuro.
-- Recordatorios opcionales.
-- Exportación CSV y JSON con selección de categorías y notas opcionales.
+- Recordatorios diarios opcionales.
+- Exportación CSV y JSON con selección de categorías (incluye peso) y notas opcionales.
 - Eliminación de registros por categorías con confirmación previa.
 
 ## Tecnologías
@@ -62,13 +66,12 @@ VitaTrack/                      # Repositorio
     │   ├── schemas/
     │   └── src/
     │       ├── main/
-    │       │   ├── java/com/amaro/vitatrack/
-    │       │   │   ├── core/
-    │       │   │   ├── data/
-    │       │   │   ├── domain/
-    │       │   │   ├── feature/
-    │       │   │   └── ui/
-    │       │   └── res/
+    │       │   └── java/com/amaro/vitatrack/
+    │       │       ├── core/
+    │       │       ├── data/
+    │       │       ├── domain/
+    │       │       ├── feature/
+    │       │       └── ui/
     │       ├── test/
     │       └── androidTest/
     ├── gradle/
@@ -79,26 +82,31 @@ VitaTrack/                      # Repositorio
 
 ## Persistencia
 
-Room utiliza un esquema de versión 4 con migraciones y las siguientes tablas:
+Room utiliza un esquema de versión 6 con migraciones y las siguientes tablas:
 
 | Tabla | Contenido |
 |---|---|
 | `activity_records` | Actividades |
 | `exercise_routines` | Rutinas |
-| `routine_exercises` | Ejercicios de rutinas |
+| `routine_exercises` | Ejercicios de rutinas (con series y repeticiones) |
 | `exercise_sessions` | Sesiones |
 | `session_exercises` | Ejercicios de sesiones |
 | `wellbeing_records` | Bienestar |
+| `weight_records` | Registros de peso corporal |
 
 ## Diseño y accesibilidad
 
-Componentes reutilizables, navegación inferior, estados de carga y error, modo claro y oscuro, tipografía adaptable y encabezados con semántica de accesibilidad.
+Sistema de diseño con tokens de color, tipografía Barlow Condensed para títulos y métricas, Inter para texto general, componentes reutilizables, navegación inferior, estados de carga y error, modo claro y oscuro, y encabezados con semántica de accesibilidad.
 
-| Color | Claro | Oscuro |
+| Token | Claro | Oscuro |
 |---|---|---|
-| Primario | `#6654C9` | `#C7B8FF` |
-| Secundario | `#236F5D` | `#A9E7D3` |
-| Fondo | `#F6F7FB` | `#10151D` |
+| Fondo | `#FFFFFF` | `#0A0A0A` |
+| Tarjeta | `#F8FAFC` | `#141414` |
+| Texto principal | `#0E0E10` | `#FAFAFA` |
+| Texto secundario | `#5B5B63` | `#A1A1AA` |
+| Azul | `#004D98` | `#6AA8EC` |
+| Grana | `#A50044` | `#F06A9B` |
+| Dorado | `#EDBB00` | `#EDBB00` |
 
 ## Privacidad
 
@@ -110,20 +118,20 @@ Las exportaciones excluyen las notas y descripciones por defecto, pero pueden co
 
 | Tipo | Cantidad implementada |
 |---|---:|
-| Unitarias | 104 |
-| Instrumentadas | 130 |
-| **Total** | **234** |
+| Unitarias | 119 |
+| Instrumentadas | 139 |
+| **Total** | **258** |
 
-Última verificación general registrada: **13 de diciembre de 2026**.
+Última verificación general registrada: **16 de diciembre de 2026**.
 
 | Verificación | Resultado |
 |---|---|
-| Unitarias | BUILD SUCCESSFUL (resultados previos reutilizados por Gradle) |
-| Android Lint | BUILD SUCCESSFUL |
+| Unitarias | BUILD SUCCESSFUL |
+| Compilación AndroidTest | BUILD SUCCESSFUL |
 | Compilación Debug | BUILD SUCCESSFUL |
-| Instrumentadas | 130/130 completadas, 0 fallidas, 0 omitidas |
+| Instrumentadas | Pendiente de ejecución con emulador |
 
-Tiempo registrado: 2 minutos y 6 segundos. Los resultados corresponden a la variante Debug, no certifican la variante Release.
+Los resultados corresponden a la variante Debug, no certifican la variante Release.
 
 ## Requisitos y ejecución
 
@@ -168,7 +176,7 @@ La distribución directa no implica publicación en Google Play. La variante Deb
 
 ## Desarrollo
 
-Proyecto organizado en 15 módulos con desarrollo incremental, arquitectura MVVM, persistencia local, validaciones, pruebas automatizadas y control de versiones.
+Proyecto organizado con desarrollo incremental, arquitectura MVVM, persistencia local, validaciones, pruebas automatizadas y control de versiones en la rama `feature/rediseno-fitness`.
 
 ## Autor
 
